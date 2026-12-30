@@ -57,7 +57,7 @@ public class MainActivity extends Activity {
     static final String HOME = "https://www.google.com";
     static final String UPDATE_FEED = "https://api.github.com/repos/pangeranboss/browser-istana-pro/contents/latest.json";
     static final int VERSION_CODE = 8;
-    static final String VERSION_NAME = "1.7";
+    static final String VERSION_NAME = "1.8";
     long updateDownloadId = -1;
     final Handler handler = new Handler(Looper.getMainLooper());
     final java.util.Map<Long,String> activeDownloads = new java.util.HashMap<>();
