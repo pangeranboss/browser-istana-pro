@@ -1,8 +1,8 @@
 {
-  "version": "1.6",
-  "version_code": 7,
-  "notes": "Update Aurora Glow: logo pink aurora nomor 1, dialog Tab aesthetic pink dominan, download file dengan progres dan status selesai.",
-  "url": "https://github.com/pangeranboss/browser-istana-pro/releases/download/v1.6/aurora-glow-v1.6.apk",
-  "sha256": "0e096a2df247f8def16fac92494ce8aaa7c557e26ec4ac2f2f3f26512731def4",
+  "version": "1.7",
+  "version_code": 8,
+  "notes": "Update Aurora Glow: menu Unduhan sekarang di dalam aplikasi, daftar unduhan pink aesthetic dan file bisa dibuka dari sana.",
+  "url": "https://github.com/pangeranboss/browser-istana-pro/releases/download/v1.7/aurora-glow-v1.7.apk",
+  "sha256": "f7aacd6529c64afe41d2d3a162a9a9a06f223e74268688f392ac35d1bc5df663",
   "pub_date": "2026-12-31"
 }

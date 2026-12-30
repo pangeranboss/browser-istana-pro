@@ -56,8 +56,8 @@ public class MainActivity extends Activity {
     static final int CYAN = 0xFFFF6FB5, TEXT = 0xFFFFFFFF, MUTED = 0xFFF3C6DE;
     static final String HOME = "https://www.google.com";
     static final String UPDATE_FEED = "https://api.github.com/repos/pangeranboss/browser-istana-pro/contents/latest.json";
-    static final int VERSION_CODE = 7;
-    static final String VERSION_NAME = "1.6";
+    static final int VERSION_CODE = 8;
+    static final String VERSION_NAME = "1.7";
     long updateDownloadId = -1;
     final Handler handler = new Handler(Looper.getMainLooper());
     final java.util.Map<Long,String> activeDownloads = new java.util.HashMap<>();
@@ -466,10 +466,7 @@ public class MainActivity extends Activity {
                 case 2: toggleBookmark(); break;
                 case 3: showList("Bookmark", "bookmarks"); break;
                 case 4: showList("Riwayat", "history"); break;
-                case 5:
-                    try { startActivity(new Intent(DownloadManager.ACTION_VIEW_DOWNLOADS)); }
-                    catch (Exception e) { toast("Folder Unduhan tidak tersedia"); }
-                    break;
+                case 5: showDownloads(); break;
                 case 6:
                     desktopMode = !desktopMode;
                     prefs.edit().putBoolean("desktop", desktopMode).apply();
@@ -617,6 +614,127 @@ public class MainActivity extends Activity {
             clear.setTextColor(0xFFFFB3D9); clear.setPadding(dp(12), dp(10), dp(12), dp(10));
             buttons.addView(clear);
         }
+        TextView close = btn("Tutup", 14, v -> dialog.dismiss());
+        close.setTypeface(Typeface.DEFAULT_BOLD);
+        close.setBackground(gradient(new int[]{0xFFFF6FB5, 0xFFFF4FA3, 0xFFC792FF}, 18, 0));
+        close.setPadding(dp(18), dp(10), dp(18), dp(10));
+        buttons.addView(close); panel.addView(buttons);
+        dialog.show();
+        if (dialog.getWindow() != null)
+            dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+    }
+
+    // Daftar unduhan di dalam Aurora Glow (tidak membuka aplikasi Files)
+    void showDownloads() {
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(20), dp(18), dp(20), dp(14));
+        panel.setBackground(gradient(new int[]{0xFF2A0F35, 0xFF571F4E, 0xFF35163F}, 26, 0xFFFF6FB5));
+        TextView tvTitle = new TextView(this);
+        tvTitle.setText("Unduhan"); tvTitle.setTextColor(0xFFFFD6EA); tvTitle.setTextSize(21);
+        tvTitle.setTypeface(Typeface.DEFAULT_BOLD);
+        panel.addView(tvTitle);
+        TextView sub = new TextView(this);
+        sub.setText("File yang diunduh dari Aurora Glow");
+        sub.setTextColor(MUTED); sub.setTextSize(13);
+        sub.setPadding(0, dp(2), 0, dp(12));
+        panel.addView(sub);
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout rows = new LinearLayout(this); rows.setOrientation(LinearLayout.VERTICAL);
+        scroll.addView(rows);
+        panel.addView(scroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(420)));
+        AlertDialog dialog = new AlertDialog.Builder(this).setView(panel).create();
+
+        int count = 0;
+        try {
+            DownloadManager dm = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
+            Cursor cur = dm.query(new DownloadManager.Query()
+                    .setFilterByStatus(DownloadManager.STATUS_SUCCESSFUL
+                            | DownloadManager.STATUS_RUNNING
+                            | DownloadManager.STATUS_PENDING
+                            | DownloadManager.STATUS_PAUSED
+                            | DownloadManager.STATUS_FAILED));
+            java.text.SimpleDateFormat fmt =
+                    new java.text.SimpleDateFormat("d MMM yyyy, HH:mm", new java.util.Locale("id", "ID"));
+            if (cur != null) {
+                // Terbaru di atas
+                if (cur.moveToLast()) {
+                    do {
+                        final long id = cur.getLong(cur.getColumnIndexOrThrow(DownloadManager.COLUMN_ID));
+                        String name = cur.getString(cur.getColumnIndexOrThrow(DownloadManager.COLUMN_TITLE));
+                        if (name == null || name.isEmpty()) name = "File unduhan";
+                        int st = cur.getInt(cur.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
+                        long total = cur.getLong(cur.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES));
+                        long done = cur.getLong(cur.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
+                        long when = cur.getLong(cur.getColumnIndexOrThrow(DownloadManager.COLUMN_LAST_MODIFIED_TIMESTAMP));
+                        String statusText; int statusColor;
+                        if (st == DownloadManager.STATUS_SUCCESSFUL) { statusText = "Selesai"; statusColor = 0xFF8FE3A8; }
+                        else if (st == DownloadManager.STATUS_RUNNING) { statusText = "Mengunduh"; statusColor = 0xFFFF8FC7; }
+                        else if (st == DownloadManager.STATUS_FAILED) { statusText = "Gagal"; statusColor = 0xFFFF6B6B; }
+                        else if (st == DownloadManager.STATUS_PAUSED) { statusText = "Dijeda"; statusColor = 0xFFFFB347; }
+                        else { statusText = "Menunggu"; statusColor = 0xFFFFB3D9; }
+                        long size = total > 0 ? total : done;
+                        final String fileName = name;
+                        final String fileStatus = statusText;
+                        String meta = statusText + "  •  " + humanSize(size)
+                                + (when > 0 ? "  •  " + fmt.format(new java.util.Date(when)) : "");
+
+                        LinearLayout row = new LinearLayout(this);
+                        row.setOrientation(LinearLayout.HORIZONTAL);
+                        row.setGravity(Gravity.CENTER_VERTICAL);
+                        row.setPadding(dp(12), dp(10), dp(8), dp(10));
+                        row.setBackground(rounded(0x332A0F35, 16, 0x55FF8FC7));
+                        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(
+                                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                        rp.setMargins(0, 0, 0, dp(7));
+                        ImageView iv = new ImageView(this);
+                        iv.setImageResource(R.drawable.ic_download);
+                        iv.setColorFilter(statusColor);
+                        iv.setPadding(dp(8), dp(8), dp(8), dp(8));
+                        iv.setBackground(rounded(0xFF2A0F35, 14, statusColor));
+                        row.addView(iv, new LinearLayout.LayoutParams(dp(42), dp(42)));
+                        LinearLayout texts = new LinearLayout(this);
+                        texts.setOrientation(LinearLayout.VERTICAL);
+                        texts.setPadding(dp(12), 0, dp(4), 0);
+                        TextView n = new TextView(this); n.setText(name); n.setTextColor(TEXT);
+                        n.setTextSize(15); n.setMaxLines(2);
+                        n.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE); texts.addView(n);
+                        TextView m = new TextView(this); m.setText(meta); m.setTextColor(MUTED);
+                        m.setTextSize(12); m.setPadding(0, dp(2), 0, 0); texts.addView(m);
+                        row.addView(texts, new LinearLayout.LayoutParams(0,
+                                ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+                        TextView del = btn("Hapus", 13, v -> {
+                            try { dm.remove(id); } catch (Exception ignored) {}
+                            activeDownloads.remove(id);
+                            dialog.dismiss(); toast("Unduhan dihapus"); showDownloads();
+                        });
+                        del.setTextColor(0xFFFF8FC7);
+                        del.setPadding(dp(10), dp(10), dp(10), dp(10));
+                        row.addView(del);
+                        if (st == DownloadManager.STATUS_SUCCESSFUL) {
+                            row.setOnClickListener(v -> { dialog.dismiss(); openDownloadedFile(id); });
+                        } else {
+                            row.setOnClickListener(v -> toast(fileStatus + ": " + fileName));
+                        }
+                        rows.addView(row, rp);
+                        count++;
+                    } while (cur.moveToPrevious() && count < 100);
+                }
+                cur.close();
+            }
+        } catch (Exception ignored) {}
+        if (count == 0) {
+            TextView empty = new TextView(this);
+            empty.setText("Belum ada unduhan.\nFile yang boss unduh dari Aurora Glow akan tampil di sini.");
+            empty.setTextColor(MUTED); empty.setTextSize(15);
+            empty.setGravity(Gravity.CENTER);
+            empty.setPadding(dp(12), dp(36), dp(12), dp(36));
+            empty.setBackground(rounded(0x332A0F35, 16, 0x55FF8FC7));
+            rows.addView(empty);
+        }
+        LinearLayout buttons = new LinearLayout(this); buttons.setOrientation(LinearLayout.HORIZONTAL);
+        buttons.setGravity(Gravity.END); buttons.setPadding(0, dp(6), 0, 0);
         TextView close = btn("Tutup", 14, v -> dialog.dismiss());
         close.setTypeface(Typeface.DEFAULT_BOLD);
         close.setBackground(gradient(new int[]{0xFFFF6FB5, 0xFFFF4FA3, 0xFFC792FF}, 18, 0));
