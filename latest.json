@@ -1,1 +1,9 @@
-{"notes":"Update Aurora Glow: Google asli logo standar, tanpa doodle bergerak dan tanpa kotak putih.","package":"com.aurora.glow","pub_date":"2026-12-31","sha256":"0266475c208a5beacee2957ab7c07c209e6ed6b4000691576f4fe94502446099","url":"https://github.com/pangeranboss/browser-istana-pro/releases/download/v2.5/aurora-glow-v2.5.apk","version":"2.5","version_code":16}
+{
+  "version": "2.6",
+  "version_code": 17,
+  "package": "com.aurora.glow",
+  "notes": "Update Aurora Glow: dark semua, Google normal dengan doodle asli bergerak.",
+  "url": "https://github.com/pangeranboss/browser-istana-pro/releases/download/v2.6/aurora-glow-v2.6.apk",
+  "sha256": "38387e97161d604ead8aa550b0ecd260025eb1449471b4dcd767176f56516f04",
+  "pub_date": "2026-12-31"
+}

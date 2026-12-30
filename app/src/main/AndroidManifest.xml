@@ -8,7 +8,7 @@
         android:label="Aurora Glow"
         android:icon="@mipmap/ic_aurora_glow_white_pink"
         android:roundIcon="@mipmap/ic_aurora_glow_white_pink_round"
-        android:theme="@style/AppTheme"
+        android:theme="@style/AppThemeDark"
         android:usesCleartextTraffic="true"
         android:allowBackup="true">
         <activity

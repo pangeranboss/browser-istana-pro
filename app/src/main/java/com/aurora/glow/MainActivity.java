@@ -54,7 +54,8 @@ import java.util.List;
 
 public class MainActivity extends Activity {
     static final int CYAN = 0xFFFF4FA3;
-    boolean darkMode = false;
+    // Keputusan final: dark semua, tidak ada mode white/terang.
+    boolean darkMode = true;
     int TEXT = 0xFF5B2144, MUTED = 0xFFA05C7E;
     int bgColor() { return darkMode ? 0xFF1A0F16 : 0xFFFFF7FA; }
     int titleColor() { return darkMode ? 0xFFFF8FC7 : 0xFFD6337A; }
@@ -142,10 +143,12 @@ public class MainActivity extends Activity {
         for (WebView w : tabs) { w.setBackgroundColor(bgColor()); applyWebDark(w); }
         syncNav();
     }
-    // Google asli: JANGAN paksa gelap (force-dark/algorithmic/invert) karena
-    // halaman jadi hitam tapi gambar doodle tetap kotak putih. Tema web murni
-    // dari prefers-color-scheme (uiMode di attachBaseContext), jadi Google
-    // menyajikan tema dark/terang aslinya sendiri, logo menyatu tanpa kotak.
+    // Google normal apa adanya: doodle bergerak asli TIDAK diganti/diutak-atik.
+    // Dark/white murni tema asli situs lewat prefers-color-scheme:
+    // setForceDark(ON) membuat WebView melaporkan prefers-color-scheme: dark
+    // sehingga Google menyajikan tema gelap aslinya (termasuk doodle versi
+    // gelapnya), sedangkan algorithmic darkening dimatikan agar halaman tidak
+    // dipaksa hitam/invert yang membuat gambar jadi kotak putih.
     void applyWebDark(WebView w) {
         if (w == null) return;
         try {
@@ -156,58 +159,21 @@ public class MainActivity extends Activity {
         try {
             java.lang.reflect.Method m = w.getSettings().getClass()
                     .getMethod("setForceDark", int.class);
-            m.invoke(w.getSettings(), 0);
+            // FORCE_DARK_ON = 2 selalu: Google & situs dark semua.
+            m.invoke(w.getSettings(), 2);
         } catch (Exception ignored) {}
         // Bersihkan sisa style invert dari versi lama bila masih menempel.
         try { w.evaluateJavascript(
             "(function(){var s=document.getElementById('aurora-dark');if(s)s.remove();})()", null);
         } catch (Exception ignored) {}
-        fixGoogleLogo(w);
     }
-    // Google asli standar: doodle bergerak/musiman di homepage diganti logo
-    // Google biasa (transparan) dari server Google sendiri, jadi tidak ada
-    // gambar bergerak dan tidak ada kotak putih. Dark pakai logo versi light,
-    // terang pakai logo warna biasa. Hanya homepage Google, bukan hasil cari.
-    void fixGoogleLogo(WebView w) {
-        if (w == null) return;
-        String url = w.getUrl();
-        if (url == null) return;
-        try {
-            Uri u = Uri.parse(url);
-            String host = u.getHost();
-            if (host == null || !(host.contains("google."))) return;
-            String path = u.getPath();
-            if (path != null && !(path.equals("/") || path.equals("/webhp")
-                    || path.equals("/search") && u.getQueryParameter("q") == null)) return;
-            if (u.getQueryParameter("q") != null) return;
-        } catch (Exception ignored) { return; }
-        String logo = darkMode
-            ? "https://www.google.com/images/branding/googlelogo/2x/googlelogo_light_color_272x92dp.png"
-            : "https://www.google.com/images/branding/googlelogo/2x/googlelogo_color_272x92dp.png";
-        String js = "(function(){var logo='" + logo + "';"
-            + "function std(img){if(img.dataset.auroraStd)return;img.dataset.auroraStd='1';"
-            + "img.removeAttribute('srcset');img.src=logo;img.alt='Google';"
-            + "img.style.background='transparent';img.style.width='272px';"
-            + "img.style.maxWidth='82vw';img.style.height='auto';img.style.objectFit='contain';"
-            + "var p=img.parentElement;for(var i=0;i<5&&p&&p!==document.body;i++){"
-            + "p.style.background='transparent';p.style.backgroundImage='none';"
-            + "p.style.height='auto';p.style.minHeight='0';p=p.parentElement;}}"
-            + "function fix(){try{"
-            + "var links=document.querySelectorAll('a[href*=\"doodles\"]');"
-            + "for(var i=0;i<links.length;i++){var a=links[i];"
-            + "if(!a.dataset.auroraStd){a.dataset.auroraStd='1';"
-            + "a.innerHTML='<img alt=\"Google\">';std(a.querySelector('img'));}}"
-            + "var imgs=document.querySelectorAll('img');"
-            + "for(var j=0;j<imgs.length;j++){var im=imgs[j];var s=im.src||'';"
-            + "if(s.indexOf('/logos/doodles/')>=0||im.alt==='Google')std(im);}"
-            + "}catch(e){}}"
-            + "fix();var n=0;var iv=setInterval(function(){fix();if(++n>25)clearInterval(iv);},400);"
-            + "})()";
-        try { w.evaluateJavascript(js, null); } catch (Exception ignored) {}
-    }
-    // Reset preferensi tema Google (cookie PREF) + cache agar Google tidak
-    // menyajikan tema lama dari cache/cookie. Cookie login tidak disentuh.
-    void resetGoogleTheme() {
+    // Sekali saat upgrade: bersihkan cache WebView agar halaman lama (hasil
+    // invert/doodle diganti) tidak tampil lagi, dan reset cookie PREF Google
+    // sekali agar preferensi tema terang lama tidak menahan Google tetap
+    // putih; setelah itu Google mengikuti prefers-color-scheme: dark.
+    // Cookie login tidak disentuh.
+    void clearWebCacheOnce() {
+        try { new WebView(this).clearCache(true); } catch (Exception ignored) {}
         try {
             CookieManager cm = CookieManager.getInstance();
             String exp = "PREF=; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Path=/";
@@ -215,15 +181,12 @@ public class MainActivity extends Activity {
             cm.setCookie("https://google.com", exp + "; Domain=.google.com");
             cm.flush();
         } catch (Exception ignored) {}
-        try { new WebView(this).clearCache(true); } catch (Exception ignored) {}
     }
 
     @Override protected void attachBaseContext(Context base) {
-        boolean dark = base.getSharedPreferences("browser_istana_pro", MODE_PRIVATE)
-                .getBoolean("dark", false);
         Configuration cfg = new Configuration(base.getResources().getConfiguration());
         cfg.uiMode = (cfg.uiMode & ~Configuration.UI_MODE_NIGHT_MASK)
-                | (dark ? Configuration.UI_MODE_NIGHT_YES : Configuration.UI_MODE_NIGHT_NO);
+                | Configuration.UI_MODE_NIGHT_YES;
         super.attachBaseContext(base.createConfigurationContext(cfg));
     }
 
@@ -259,14 +222,14 @@ public class MainActivity extends Activity {
         super.onCreate(b);
         prefs = getSharedPreferences("browser_istana_pro", MODE_PRIVATE);
         desktopMode = prefs.getBoolean("desktop", false);
-        darkMode = prefs.getBoolean("dark", false);
-        setTheme(darkMode ? R.style.AppThemeDark : R.style.AppTheme);
+        darkMode = true;
+        setTheme(R.style.AppThemeDark);
         TEXT = darkMode ? 0xFFFFE4F0 : 0xFF5B2144;
         MUTED = darkMode ? 0xFFD8A7BE : 0xFFA05C7E;
         CookieManager.getInstance().setAcceptCookie(true);
-        if (!prefs.getBoolean("googleNativeV24", false)) {
-            resetGoogleTheme();
-            prefs.edit().putBoolean("googleNativeV24", true).apply();
+        if (!prefs.getBoolean("googleNormalV26", false)) {
+            clearWebCacheOnce();
+            prefs.edit().putBoolean("googleNormalV26", true).apply();
         }
 
         LinearLayout root = new LinearLayout(this);
@@ -376,10 +339,17 @@ public class MainActivity extends Activity {
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setDatabaseEnabled(true);
-        s.setLoadWithOverviewMode(true);
+        // Viewport & skala normal: hormati meta viewport situs (mobile),
+        // overview zoom-out hanya untuk Mode Desktop, teks 100%, tanpa
+        // initial-scale paksa yang membuat halaman ter-zoom/terpotong.
         s.setUseWideViewPort(true);
+        s.setLoadWithOverviewMode(desktopMode);
+        s.setSupportZoom(true);
         s.setBuiltInZoomControls(true);
         s.setDisplayZoomControls(false);
+        s.setTextZoom(100);
+        s.setLayoutAlgorithm(WebSettings.LayoutAlgorithm.NORMAL);
+        w.setInitialScale(0);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setSupportMultipleWindows(true);
         s.setJavaScriptCanOpenWindowsAutomatically(true);
@@ -425,6 +395,7 @@ public class MainActivity extends Activity {
             }
         });
         w.setDownloadListener((url, ua, cd, mime, len) -> startDownload(url, ua, cd, mime));
+        applyWebDark(w);
         return w;
     }
 
@@ -574,15 +545,15 @@ public class MainActivity extends Activity {
         AlertDialog dialog = new AlertDialog.Builder(this).setView(panel).create();
         String[] labels = {"Tab Baru", "Tambah Bookmark", "Bookmark", "Riwayat", "Unduhan",
                 desktopMode ? "Mode Desktop aktif" : "Mode Desktop",
-                darkMode ? "Mode Dark aktif" : "Mode Dark", "Bagikan Halaman",
+                "Bagikan Halaman",
                 "Halaman Awal (Google)", "Cek Update", "Tentang Aurora Glow"};
         int[] icons = {R.drawable.ic_add, R.drawable.ic_star, R.drawable.ic_bookmark,
                 R.drawable.ic_history, R.drawable.ic_download, R.drawable.ic_desktop,
-                R.drawable.ic_dark, R.drawable.ic_share, R.drawable.ic_home,
+                R.drawable.ic_share, R.drawable.ic_home,
                 R.drawable.ic_update, R.drawable.ic_info};
         int[] colors = {0xFFFF6FB5, 0xFFF59E0B, 0xFFFF4FA3, 0xFFC792FF, 0xFF14B8A6,
-                0xFF6366F1, 0xFF8B5CF6, 0xFFFF4FA3, 0xFF2E9E5B, 0xFFFF5C8A, 0xFFB388FF};
-        int[] ids = {1, 2, 3, 4, 5, 6, 11, 7, 8, 10, 9};
+                0xFF6366F1, 0xFFFF4FA3, 0xFF2E9E5B, 0xFFFF5C8A, 0xFFB388FF};
+        int[] ids = {1, 2, 3, 4, 5, 6, 7, 8, 10, 9};
         for (int i = 0; i < labels.length; i++) {
             final int id = ids[i];
             LinearLayout row = new LinearLayout(this);
@@ -628,20 +599,6 @@ public class MainActivity extends Activity {
                     }
                     web().reload();
                     toast(desktopMode ? "Mode Desktop aktif" : "Mode Mobile aktif");
-                    break;
-                case 11:
-                    darkMode = !darkMode;
-                    StringBuilder sb = new StringBuilder();
-                    for (WebView w : tabs) {
-                        String u = w.getUrl();
-                        sb.append(u == null ? HOME : u).append("\n");
-                    }
-                    resetGoogleTheme();
-                    prefs.edit().putBoolean("dark", darkMode)
-                            .putString("restoreTabs", sb.toString())
-                            .putInt("restoreCurrent", current).apply();
-                    toast(darkMode ? "Mode Dark aktif" : "Mode Terang aktif");
-                    recreate();
                     break;
                 case 7:
                     Intent sh = new Intent(Intent.ACTION_SEND);
