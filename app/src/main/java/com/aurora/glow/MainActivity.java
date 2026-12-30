@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.DownloadManager;
 import android.content.Context;
+import android.content.res.Configuration;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.BroadcastReceiver;
@@ -141,27 +142,35 @@ public class MainActivity extends Activity {
         for (WebView w : tabs) { w.setBackgroundColor(bgColor()); applyWebDark(w); }
         syncNav();
     }
-    // Halaman web ikut gelap: balik warna hanya bila latar situs terang,
-    // gambar/video dibalik lagi agar tetap normal.
+    // Halaman web gelap asli: uiMode malam (attachBaseContext) membuat situs
+    // membaca prefers-color-scheme: dark dan menyajikan tema gelapnya sendiri
+    // (logo Google transparan, tanpa kotak putih). Situs yang hanya terang
+    // digelapkan algoritmik bawaan WebView, bukan invert CSS kasar.
     void applyWebDark(WebView w) {
         if (w == null) return;
         try {
-            // Force-dark bawaan WebView bila tersedia di perangkat ini.
+            java.lang.reflect.Method m = w.getSettings().getClass()
+                    .getMethod("setAlgorithmicDarkeningAllowed", boolean.class);
+            m.invoke(w.getSettings(), darkMode);
+        } catch (Exception ignored) {}
+        try {
             java.lang.reflect.Method m = w.getSettings().getClass()
                     .getMethod("setForceDark", int.class);
             m.invoke(w.getSettings(), darkMode ? 2 : 0);
         } catch (Exception ignored) {}
-        String js = darkMode
-            ? "(function(){var s=document.getElementById('aurora-dark');if(s)return;"
-              + "var bg=getComputedStyle(document.body||document.documentElement).backgroundColor;"
-              + "var m=bg.match(/\\d+/g);var lum=m?(+m[0]*299+ +m[1]*587+ +m[2]*114)/1000:255;"
-              + "if(lum<128)return;"
-              + "s=document.createElement('style');s.id='aurora-dark';"
-              + "s.textContent='html{filter:invert(1) hue-rotate(180deg);background:#1a0f16!important}"
-              + "img,video,canvas,iframe{filter:invert(1) hue-rotate(180deg)}';"
-              + "(document.head||document.documentElement).appendChild(s);})()"
-            : "(function(){var s=document.getElementById('aurora-dark');if(s)s.remove();})()";
-        try { w.evaluateJavascript(js, null); } catch (Exception ignored) {}
+        // Bersihkan sisa style invert dari versi lama bila masih menempel.
+        try { w.evaluateJavascript(
+            "(function(){var s=document.getElementById('aurora-dark');if(s)s.remove();})()", null);
+        } catch (Exception ignored) {}
+    }
+
+    @Override protected void attachBaseContext(Context base) {
+        boolean dark = base.getSharedPreferences("browser_istana_pro", MODE_PRIVATE)
+                .getBoolean("dark", false);
+        Configuration cfg = new Configuration(base.getResources().getConfiguration());
+        cfg.uiMode = (cfg.uiMode & ~Configuration.UI_MODE_NIGHT_MASK)
+                | (dark ? Configuration.UI_MODE_NIGHT_YES : Configuration.UI_MODE_NIGHT_NO);
+        super.attachBaseContext(base.createConfigurationContext(cfg));
     }
 
     TextView btn(String label, int size, View.OnClickListener l) {
@@ -197,6 +206,7 @@ public class MainActivity extends Activity {
         prefs = getSharedPreferences("browser_istana_pro", MODE_PRIVATE);
         desktopMode = prefs.getBoolean("desktop", false);
         darkMode = prefs.getBoolean("dark", false);
+        setTheme(darkMode ? R.style.AppThemeDark : R.style.AppTheme);
         TEXT = darkMode ? 0xFFFFE4F0 : 0xFF5B2144;
         MUTED = darkMode ? 0xFFD8A7BE : 0xFFA05C7E;
         CookieManager.getInstance().setAcceptCookie(true);
@@ -287,7 +297,14 @@ public class MainActivity extends Activity {
         String start = HOME;
         Intent in = getIntent();
         if (in != null && in.getData() != null) start = in.getDataString();
-        newTab(start);
+        String savedTabs = prefs.getString("restoreTabs", null);
+        if (savedTabs != null && !savedTabs.isEmpty()) {
+            prefs.edit().remove("restoreTabs").apply();
+            String[] urls = savedTabs.split("\n");
+            for (String u : urls) if (!u.isEmpty()) newTab(u);
+            int cur = prefs.getInt("restoreCurrent", tabs.size() - 1);
+            if (cur >= 0 && cur < tabs.size()) { current = cur; showCurrent(); }
+        } else newTab(start);
         registerUpdateReceiver();
         checkUpdate(false);
     }
@@ -556,9 +573,16 @@ public class MainActivity extends Activity {
                     break;
                 case 11:
                     darkMode = !darkMode;
-                    prefs.edit().putBoolean("dark", darkMode).apply();
-                    applyTheme();
+                    StringBuilder sb = new StringBuilder();
+                    for (WebView w : tabs) {
+                        String u = w.getUrl();
+                        sb.append(u == null ? HOME : u).append("\n");
+                    }
+                    prefs.edit().putBoolean("dark", darkMode)
+                            .putString("restoreTabs", sb.toString())
+                            .putInt("restoreCurrent", current).apply();
                     toast(darkMode ? "Mode Dark aktif" : "Mode Terang aktif");
+                    recreate();
                     break;
                 case 7:
                     Intent sh = new Intent(Intent.ACTION_SEND);

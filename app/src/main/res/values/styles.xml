@@ -6,4 +6,10 @@
         <item name="android:navigationBarColor">#FFF7FA</item>
         <item name="android:colorAccent">#FF6FB5</item>
     </style>
+    <style name="AppThemeDark" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#1A0F16</item>
+        <item name="android:statusBarColor">#1A0F16</item>
+        <item name="android:navigationBarColor">#1A0F16</item>
+        <item name="android:colorAccent">#FF6FB5</item>
+    </style>
 </resources>
