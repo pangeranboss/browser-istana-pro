@@ -63,8 +63,8 @@ public class MainActivity extends Activity {
     }
     String installedVersionName() {
         try { String v = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
-              return v == null ? "2.0" : v; }
-        catch (Exception e) { return "2.0"; }
+              return v == null ? "2.1" : v; }
+        catch (Exception e) { return "2.1"; }
     }
     long updateDownloadId = -1;
     final Handler handler = new Handler(Looper.getMainLooper());
