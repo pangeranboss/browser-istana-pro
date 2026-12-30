@@ -1,8 +1,9 @@
 {
-  "version": "1.9",
-  "version_code": 10,
-  "notes": "Update Aurora Glow: logo pink aurora.",
-  "url": "https://github.com/pangeranboss/browser-istana-pro/releases/download/v1.9/aurora-glow-v1.9.apk",
-  "sha256": "65ba27c6c48b9c0666de98d696de84dcd11eb28ee30640c29b959c7483aa8fa3",
+  "version": "2.0",
+  "version_code": 11,
+  "package": "com.aurora.glow",
+  "notes": "Update Aurora Glow: pink putih aesthetic, fix notif update.",
+  "url": "https://github.com/pangeranboss/browser-istana-pro/releases/download/v2.0/aurora-glow-v2.0.apk",
+  "sha256": "380bd2782f958e5f36acfebcaf169f90f711bd4cdd9690a9af493d69024cf31d",
   "pub_date": "2026-12-31"
 }
