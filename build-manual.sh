@@ -15,7 +15,7 @@ sed 's|<manifest |<manifest package="com.istana.browserpro" |' \
 "$BT/aapt2" link -o "$OUT/base.apk" -I "$JAR" \
   --manifest "$OUT/AndroidManifest.xml" \
   --java "$OUT/gen" --min-sdk-version 24 --target-sdk-version 34 \
-  --version-code 2 --version-name 1.1 \
+  --version-code 3 --version-name 1.2 \
   "$OUT/res.zip"
 
 find app/src/main/java "$OUT/gen" -name '*.java' > "$OUT/sources.txt"
@@ -33,8 +33,8 @@ PASS=$(grep '^storePassword=' keystore.properties | cut -d= -f2-)
 "$BT/apksigner" sign --ks app/browser-istana-pro.keystore \
   --ks-key-alias browser-istana-pro \
   --ks-pass "pass:$PASS" --key-pass "pass:$PASS" \
-  --out browser-istana-pro-v1.1.apk "$OUT/aligned.apk"
-"$BT/apksigner" verify --verbose browser-istana-pro-v1.1.apk
-echo "APK: $(pwd)/browser-istana-pro-v1.1.apk"
-ls -la browser-istana-pro-v1.1.apk
-sha256sum browser-istana-pro-v1.1.apk
+  --out browser-istana-pro-v1.2.apk "$OUT/aligned.apk"
+"$BT/apksigner" verify --verbose browser-istana-pro-v1.2.apk
+echo "APK: $(pwd)/browser-istana-pro-v1.2.apk"
+ls -la browser-istana-pro-v1.2.apk
+sha256sum browser-istana-pro-v1.2.apk

@@ -21,6 +21,7 @@ import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.util.TypedValue;
 import android.view.inputmethod.EditorInfo;
 import android.webkit.CookieManager;
 import android.webkit.DownloadListener;
@@ -33,6 +34,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.PopupMenu;
 import android.widget.ProgressBar;
@@ -52,8 +54,8 @@ public class MainActivity extends Activity {
     static final int CYAN = 0xFF19D3E6, TEXT = 0xFFFFFFFF, MUTED = 0xFF9FC6D8;
     static final String HOME = "https://muse.ai";
     static final String UPDATE_FEED = "https://raw.githubusercontent.com/pangeranboss/browser-istana-pro/main/latest.json";
-    static final int VERSION_CODE = 2;
-    static final String VERSION_NAME = "1.1";
+    static final int VERSION_CODE = 3;
+    static final String VERSION_NAME = "1.2";
     long updateDownloadId = -1;
     static final String DESKTOP_UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
@@ -62,7 +64,8 @@ public class MainActivity extends Activity {
     boolean desktopMode = false;
     FrameLayout webHolder;
     EditText address;
-    TextView tabCount, lockIcon;
+    TextView tabCount;
+    ImageView lockIcon, backBtn, forwardBtn;
     ProgressBar progress;
     SharedPreferences prefs;
     ValueCallback<Uri[]> fileCallback;
@@ -83,6 +86,26 @@ public class MainActivity extends Activity {
         t.setGravity(Gravity.CENTER); t.setPadding(dp(6), dp(8), dp(6), dp(8));
         t.setOnClickListener(l);
         return t;
+    }
+
+    ImageView iconBtn(int res, int color, String desc, View.OnClickListener l) {
+        ImageView iv = new ImageView(this);
+        iv.setImageResource(res);
+        iv.setColorFilter(color);
+        iv.setContentDescription(desc);
+        iv.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        iv.setPadding(dp(12), dp(12), dp(12), dp(12));
+        TypedValue tv = new TypedValue();
+        getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, tv, true);
+        iv.setBackgroundResource(tv.resourceId);
+        iv.setOnClickListener(l);
+        return iv;
+    }
+
+    void syncNav() {
+        if (tabs.isEmpty() || backBtn == null) return;
+        backBtn.setColorFilter(web().canGoBack() ? TEXT : 0xFF4A6B7D);
+        forwardBtn.setColorFilter(web().canGoForward() ? TEXT : 0xFF4A6B7D);
     }
 
     @Override protected void onCreate(Bundle b) {
@@ -107,9 +130,11 @@ public class MainActivity extends Activity {
         addrWrap.setGravity(Gravity.CENTER_VERTICAL);
         addrWrap.setBackground(rounded(CARD, 22, 0xFF155E75));
         addrWrap.setPadding(dp(12), 0, dp(6), 0);
-        lockIcon = new TextView(this);
-        lockIcon.setText("\uD83D\uDD12"); lockIcon.setTextSize(13);
-        addrWrap.addView(lockIcon);
+        lockIcon = new ImageView(this);
+        lockIcon.setImageResource(R.drawable.ic_lock);
+        lockIcon.setColorFilter(CYAN);
+        lockIcon.setContentDescription("Koneksi aman");
+        addrWrap.addView(lockIcon, new LinearLayout.LayoutParams(dp(18), dp(18)));
         address = new EditText(this);
         address.setTextColor(TEXT); address.setHintTextColor(MUTED);
         address.setHint("Cari atau ketik alamat web");
@@ -131,8 +156,8 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams tcp = new LinearLayout.LayoutParams(dp(34), dp(34));
         tcp.setMargins(dp(8), 0, dp(2), 0);
         top.addView(tabCount, tcp);
-        top.addView(btn("\u22EE", 22, v -> showMenu(v)),
-                new LinearLayout.LayoutParams(dp(38), dp(44)));
+        top.addView(iconBtn(R.drawable.ic_more, TEXT, "Menu", v -> showMenu(v)),
+                new LinearLayout.LayoutParams(dp(40), dp(44)));
         root.addView(top);
 
         progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
@@ -149,7 +174,9 @@ public class MainActivity extends Activity {
         bottom.setOrientation(LinearLayout.HORIZONTAL);
         bottom.setBackgroundColor(BAR);
         bottom.setPadding(dp(4), dp(2), dp(4), dp(6));
-        String[] icons = {"\u2190", "\u2192", "\u21BB", "\u25A3", "\u2606", "\u22EE"};
+        int[] icons = {R.drawable.ic_back, R.drawable.ic_forward, R.drawable.ic_refresh,
+                R.drawable.ic_tabs, R.drawable.ic_bookmark, R.drawable.ic_more};
+        String[] descs = {"Kembali", "Maju", "Muat ulang", "Tab", "Bookmark", "Menu"};
         View.OnClickListener[] acts = {
             v -> { if (web().canGoBack()) web().goBack(); },
             v -> { if (web().canGoForward()) web().goForward(); },
@@ -159,9 +186,10 @@ public class MainActivity extends Activity {
             v -> showMenu(v)
         };
         for (int i = 0; i < icons.length; i++) {
-            TextView t = btn(icons[i], 21, acts[i]);
-            if (i == 4) t.setTextColor(CYAN);
-            bottom.addView(t, new LinearLayout.LayoutParams(0, dp(48), 1));
+            ImageView t = iconBtn(icons[i], i == 4 ? CYAN : TEXT, descs[i], acts[i]);
+            if (i == 0) backBtn = t;
+            if (i == 1) forwardBtn = t;
+            bottom.addView(t, new LinearLayout.LayoutParams(0, dp(52), 1));
         }
         root.addView(bottom);
         setContentView(root);
@@ -253,7 +281,8 @@ public class MainActivity extends Activity {
     void syncAddress(String url) {
         if (url == null) return;
         if (!address.hasFocus()) address.setText(url);
-        lockIcon.setText(url.startsWith("https://") ? "\uD83D\uDD12" : "\uD83D\uDD13");
+        lockIcon.setColorFilter(url.startsWith("https://") ? CYAN : 0xFFFFB020);
+        syncNav();
     }
 
     void loadInput(String input) {

@@ -1,8 +1,8 @@
 {
-  "version": "1.1",
-  "version_code": 2,
-  "notes": "Update Browser Istana Pro: sekarang bisa Cek Update dari menu.",
-  "url": "https://github.com/pangeranboss/browser-istana-pro/releases/download/v1.1/browser-istana-pro-v1.1.apk",
-  "sha256": "6a732ce8ba68e170dc98ce5b1db002b69e7a88b6e7eef213c81629d0f1336083",
+  "version": "1.2",
+  "version_code": 3,
+  "notes": "Update Browser Istana Pro: ikon toolbar bawah dibuat profesional dan jelas.",
+  "url": "https://github.com/pangeranboss/browser-istana-pro/releases/download/v1.2/browser-istana-pro-v1.2.apk",
+  "sha256": "0a681297c6d12b703ff72e7b03f705b99e1d742e737a7156d5ab52b820f72032",
   "pub_date": "2026-12-31"
 }

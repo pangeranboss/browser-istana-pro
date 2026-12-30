@@ -1,4 +1,4 @@
-# Browser Istana Pro v1.1
+# Browser Istana Pro v1.2
 APK browser Android native (WebView), package com.istana.browserpro.
 Fitur: address bar + gembok, tab banyak, menu titik tiga, toolbar bawah
 (kembali/maju/refresh/tab/bookmark/menu), bookmark, riwayat, download,
