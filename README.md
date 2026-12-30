@@ -1,4 +1,4 @@
-# Aurora Glow v1.5 (sebelumnya Browser Istana Pro)
+# Aurora Glow v1.6 (sebelumnya Browser Istana Pro)
 APK browser Android native (WebView), package com.istana.browserpro.
 Fitur: address bar + gembok, tab banyak, menu titik tiga, toolbar bawah
 (kembali/maju/refresh/tab/bookmark/menu), bookmark, riwayat, download,

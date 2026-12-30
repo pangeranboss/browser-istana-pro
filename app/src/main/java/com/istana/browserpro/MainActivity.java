@@ -10,6 +10,8 @@ import android.content.BroadcastReceiver;
 import android.content.IntentFilter;
 import android.database.Cursor;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -54,9 +56,11 @@ public class MainActivity extends Activity {
     static final int CYAN = 0xFFFF6FB5, TEXT = 0xFFFFFFFF, MUTED = 0xFFF3C6DE;
     static final String HOME = "https://www.google.com";
     static final String UPDATE_FEED = "https://api.github.com/repos/pangeranboss/browser-istana-pro/contents/latest.json";
-    static final int VERSION_CODE = 6;
-    static final String VERSION_NAME = "1.5";
+    static final int VERSION_CODE = 7;
+    static final String VERSION_NAME = "1.6";
     long updateDownloadId = -1;
+    final Handler handler = new Handler(Looper.getMainLooper());
+    final java.util.Map<Long,String> activeDownloads = new java.util.HashMap<>();
     boolean updateChecking = false;
     boolean updateDialogShowing = false;
     long lastUpdateCheck = 0;
@@ -311,19 +315,81 @@ public class MainActivity extends Activity {
     }
 
     void showTabs() {
-        String[] items = new String[tabs.size()];
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(20), dp(18), dp(20), dp(14));
+        panel.setBackground(gradient(new int[]{0xFF2A0F35, 0xFF571F4E, 0xFF35163F}, 26, 0xFFFF6FB5));
+        TextView title = new TextView(this);
+        title.setText("Tab (" + tabs.size() + ")");
+        title.setTextColor(0xFFFFD6EA); title.setTextSize(21);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        panel.addView(title);
+        TextView sub = new TextView(this);
+        sub.setText("Pilih tab yang mau dibuka");
+        sub.setTextColor(MUTED); sub.setTextSize(13);
+        sub.setPadding(0, dp(2), 0, dp(12));
+        panel.addView(sub);
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        scroll.addView(list);
+        panel.addView(scroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(Math.min(360, 64 * tabs.size() + 8))));
+        AlertDialog dialog = new AlertDialog.Builder(this).setView(panel).create();
         for (int i = 0; i < tabs.size(); i++) {
-            String t = tabs.get(i).getTitle();
-            String u = tabs.get(i).getUrl();
-            items[i] = (i == current ? "\u25CF " : "\u25CB ") + (t != null && !t.isEmpty() ? t : (u == null ? "Tab baru" : u));
+            final int idx = i;
+            String t = tabs.get(i).getTitle(); String u = tabs.get(i).getUrl();
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(dp(12), dp(10), dp(12), dp(10));
+            row.setBackground(i == current
+                ? gradient(new int[]{0xFFFF6FB5, 0xFFFF4FA3, 0xFFC792FF}, 16, 0)
+                : rounded(0x332A0F35, 16, 0x55FF8FC7));
+            LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            rp.setMargins(0, 0, 0, dp(7));
+            TextView dot = new TextView(this);
+            dot.setText(i == current ? "\u25CF" : "\u25CB");
+            dot.setTextColor(i == current ? TEXT : 0xFFFF8FC7); dot.setTextSize(16);
+            row.addView(dot);
+            LinearLayout texts = new LinearLayout(this);
+            texts.setOrientation(LinearLayout.VERTICAL);
+            texts.setPadding(dp(10), 0, 0, 0);
+            TextView name = new TextView(this);
+            name.setText(t != null && !t.isEmpty() ? t : "Tab baru");
+            name.setTextColor(TEXT); name.setTextSize(16); name.setMaxLines(1);
+            name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            texts.addView(name);
+            TextView url = new TextView(this);
+            url.setText(u == null ? HOME : u);
+            url.setTextColor(i == current ? 0xFFFFE3F1 : MUTED); url.setTextSize(12);
+            url.setMaxLines(1); url.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            texts.addView(url);
+            row.addView(texts, new LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+            row.setOnClickListener(v -> { dialog.dismiss(); current = idx; showCurrent(); });
+            list.addView(row, rp);
         }
-        new AlertDialog.Builder(this)
-            .setTitle("Tab (" + tabs.size() + ")")
-            .setItems(items, (d, which) -> { current = which; showCurrent(); })
-            .setPositiveButton("+ Tab Baru", (d, w) -> newTab(HOME))
-            .setNeutralButton("Tutup Tab Ini", (d, w) -> closeTab())
-            .setNegativeButton("Batal", null)
-            .show();
+        LinearLayout buttons = new LinearLayout(this);
+        buttons.setOrientation(LinearLayout.HORIZONTAL);
+        buttons.setGravity(Gravity.END);
+        buttons.setPadding(0, dp(6), 0, 0);
+        TextView close = btn("Tutup Tab Ini", 14, v -> { dialog.dismiss(); closeTab(); });
+        close.setTextColor(0xFFFFB3D9); close.setPadding(dp(12), dp(10), dp(12), dp(10));
+        buttons.addView(close);
+        TextView cancel = btn("Batal", 14, v -> dialog.dismiss());
+        cancel.setTextColor(0xFFFFB3D9); cancel.setPadding(dp(12), dp(10), dp(12), dp(10));
+        buttons.addView(cancel);
+        TextView add = btn("+ Tab Baru", 14, v -> { dialog.dismiss(); newTab(HOME); });
+        add.setTypeface(Typeface.DEFAULT_BOLD);
+        add.setBackground(gradient(new int[]{0xFFFF6FB5, 0xFFFF4FA3, 0xFFC792FF}, 18, 0));
+        add.setPadding(dp(16), dp(10), dp(16), dp(10));
+        buttons.addView(add);
+        panel.addView(buttons);
+        dialog.show();
+        if (dialog.getWindow() != null)
+            dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
     }
 
     void closeTab() {
@@ -512,41 +578,204 @@ public class MainActivity extends Activity {
     void showList(String title, String key) {
         List<String[]> list = readList(key);
         if (list.isEmpty()) { toast(title + " masih kosong"); return; }
-        String[] items = new String[list.size()];
-        for (int i = 0; i < list.size(); i++) items[i] = list.get(i)[0] + "\n" + list.get(i)[1];
-        AlertDialog.Builder b = new AlertDialog.Builder(this)
-            .setTitle(title)
-            .setItems(items, (d, which) -> web().loadUrl(list.get(which)[1]))
-            .setNegativeButton("Tutup", null);
-        if (key.equals("history"))
-            b.setNeutralButton("Hapus Riwayat", (d, w) -> { writeList("history", new ArrayList<>()); toast("Riwayat dihapus"); });
-        b.show();
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(20), dp(18), dp(20), dp(14));
+        panel.setBackground(gradient(new int[]{0xFF2A0F35, 0xFF571F4E, 0xFF35163F}, 26, 0xFFFF6FB5));
+        TextView tvTitle = new TextView(this);
+        tvTitle.setText(title); tvTitle.setTextColor(0xFFFFD6EA); tvTitle.setTextSize(21);
+        tvTitle.setTypeface(Typeface.DEFAULT_BOLD); tvTitle.setPadding(0, 0, 0, dp(12));
+        panel.addView(tvTitle);
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout rows = new LinearLayout(this); rows.setOrientation(LinearLayout.VERTICAL);
+        scroll.addView(rows);
+        panel.addView(scroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(380)));
+        AlertDialog dialog = new AlertDialog.Builder(this).setView(panel).create();
+        for (String[] item : list) {
+            LinearLayout row = new LinearLayout(this); row.setOrientation(LinearLayout.VERTICAL);
+            row.setPadding(dp(12), dp(9), dp(12), dp(9));
+            row.setBackground(rounded(0x332A0F35, 16, 0x55FF8FC7));
+            LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            rp.setMargins(0, 0, 0, dp(7));
+            TextView n = new TextView(this); n.setText(item[0]); n.setTextColor(TEXT);
+            n.setTextSize(15); n.setMaxLines(1);
+            n.setEllipsize(android.text.TextUtils.TruncateAt.END); row.addView(n);
+            TextView u = new TextView(this); u.setText(item[1]); u.setTextColor(MUTED);
+            u.setTextSize(12); u.setMaxLines(1);
+            u.setEllipsize(android.text.TextUtils.TruncateAt.END); row.addView(u);
+            row.setOnClickListener(v -> { dialog.dismiss(); web().loadUrl(item[1]); });
+            rows.addView(row, rp);
+        }
+        LinearLayout buttons = new LinearLayout(this); buttons.setOrientation(LinearLayout.HORIZONTAL);
+        buttons.setGravity(Gravity.END); buttons.setPadding(0, dp(6), 0, 0);
+        if (key.equals("history")) {
+            TextView clear = btn("Hapus Riwayat", 14, v -> {
+                dialog.dismiss(); writeList("history", new ArrayList<>()); toast("Riwayat dihapus");
+            });
+            clear.setTextColor(0xFFFFB3D9); clear.setPadding(dp(12), dp(10), dp(12), dp(10));
+            buttons.addView(clear);
+        }
+        TextView close = btn("Tutup", 14, v -> dialog.dismiss());
+        close.setTypeface(Typeface.DEFAULT_BOLD);
+        close.setBackground(gradient(new int[]{0xFFFF6FB5, 0xFFFF4FA3, 0xFFC792FF}, 18, 0));
+        close.setPadding(dp(18), dp(10), dp(18), dp(10));
+        buttons.addView(close); panel.addView(buttons);
+        dialog.show();
+        if (dialog.getWindow() != null)
+            dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
     }
 
     void startDownload(String url, String ua, String cd, String mime) {
         try {
             DownloadManager.Request r = new DownloadManager.Request(Uri.parse(url));
-            r.setMimeType(mime);
+            if (mime != null) r.setMimeType(mime);
             String cookies = CookieManager.getInstance().getCookie(url);
             if (cookies != null) r.addRequestHeader("Cookie", cookies);
             if (ua != null) r.addRequestHeader("User-Agent", ua);
             String name = URLUtil.guessFileName(url, cd, mime);
             r.setTitle(name);
+            r.setDescription("Mengunduh dari Aurora Glow");
             r.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
             r.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name);
-            ((DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE)).enqueue(r);
-            toast("Mengunduh " + name);
+            long id = ((DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE)).enqueue(r);
+            activeDownloads.put(id, name);
+            showDownloadProgress(id, name);
         } catch (Exception e) {
             toast("Unduhan gagal dimulai");
         }
     }
 
+    String humanSize(long bytes) {
+        if (bytes < 0) return "?";
+        if (bytes < 1024) return bytes + " B";
+        if (bytes < 1024 * 1024) return String.format(java.util.Locale.US, "%.1f KB", bytes / 1024.0);
+        return String.format(java.util.Locale.US, "%.1f MB", bytes / 1048576.0);
+    }
+
+    void showDownloadProgress(long id, String name) {
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(22), dp(20), dp(22), dp(16));
+        panel.setBackground(gradient(new int[]{0xFF2A0F35, 0xFF571F4E, 0xFF35163F}, 26, 0xFFFF6FB5));
+        TextView title = new TextView(this);
+        title.setText("Mengunduh file"); title.setTextColor(0xFFFFD6EA);
+        title.setTextSize(20); title.setTypeface(Typeface.DEFAULT_BOLD);
+        panel.addView(title);
+        TextView file = new TextView(this);
+        file.setText(name); file.setTextColor(TEXT); file.setTextSize(15);
+        file.setPadding(0, dp(8), 0, dp(12)); file.setMaxLines(2);
+        file.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+        panel.addView(file);
+        ProgressBar bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        bar.setMax(100); bar.setProgress(0);
+        bar.setProgressTintList(android.content.res.ColorStateList.valueOf(0xFFFF4FA3));
+        bar.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF4A2344));
+        panel.addView(bar, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(14)));
+        TextView status = new TextView(this);
+        status.setText("Menyiapkan unduhan..."); status.setTextColor(MUTED);
+        status.setTextSize(13); status.setPadding(0, dp(8), 0, dp(14));
+        panel.addView(status);
+        LinearLayout buttons = new LinearLayout(this);
+        buttons.setOrientation(LinearLayout.HORIZONTAL); buttons.setGravity(Gravity.END);
+        AlertDialog dialog = new AlertDialog.Builder(this).setView(panel).setCancelable(false).create();
+        TextView cancel = btn("Batalkan", 14, v -> {
+            try { ((DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE)).remove(id); } catch (Exception ignored) {}
+            activeDownloads.remove(id); dialog.dismiss(); toast("Unduhan dibatalkan");
+        });
+        cancel.setTextColor(0xFFFFB3D9); cancel.setPadding(dp(14), dp(10), dp(14), dp(10));
+        buttons.addView(cancel);
+        TextView hide = btn("Sembunyikan", 14, v -> dialog.dismiss());
+        hide.setTypeface(Typeface.DEFAULT_BOLD);
+        hide.setBackground(gradient(new int[]{0xFFFF6FB5, 0xFFFF4FA3, 0xFFC792FF}, 18, 0));
+        hide.setPadding(dp(16), dp(10), dp(16), dp(10));
+        buttons.addView(hide); panel.addView(buttons);
+        dialog.show();
+        if (dialog.getWindow() != null)
+            dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+        pollDownload(id, name, dialog, bar, status, title, buttons);
+    }
+
+    void pollDownload(long id, String name, AlertDialog dialog, ProgressBar bar,
+                      TextView status, TextView title, LinearLayout buttons) {
+        if (!dialog.isShowing()) return;
+        try {
+            DownloadManager dm = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
+            Cursor cur = dm.query(new DownloadManager.Query().setFilterById(id));
+            if (cur == null || !cur.moveToFirst()) {
+                if (cur != null) cur.close();
+                handler.postDelayed(() -> pollDownload(id, name, dialog, bar, status, title, buttons), 700);
+                return;
+            }
+            int st = cur.getInt(cur.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
+            long done = cur.getLong(cur.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
+            long total = cur.getLong(cur.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES));
+            cur.close();
+            if (st == DownloadManager.STATUS_SUCCESSFUL) {
+                activeDownloads.remove(id);
+                title.setText("Unduhan selesai");
+                bar.setProgress(100);
+                status.setText(name + " tersimpan di folder Download" +
+                        (total > 0 ? " (" + humanSize(total) + ")" : ""));
+                buttons.removeAllViews();
+                TextView close = btn("Tutup", 14, v -> dialog.dismiss());
+                close.setTextColor(0xFFFFB3D9); close.setPadding(dp(14), dp(10), dp(14), dp(10));
+                buttons.addView(close);
+                TextView open = btn("Buka File", 14, v -> { dialog.dismiss(); openDownloadedFile(id); });
+                open.setTypeface(Typeface.DEFAULT_BOLD);
+                open.setBackground(gradient(new int[]{0xFFFF6FB5, 0xFFFF4FA3, 0xFFC792FF}, 18, 0));
+                open.setPadding(dp(16), dp(10), dp(16), dp(10));
+                buttons.addView(open);
+                return;
+            }
+            if (st == DownloadManager.STATUS_FAILED) {
+                activeDownloads.remove(id);
+                title.setText("Unduhan gagal");
+                status.setText("File tidak berhasil diunduh, coba lagi ya.");
+                buttons.removeAllViews();
+                TextView close = btn("Tutup", 14, v -> dialog.dismiss());
+                close.setTypeface(Typeface.DEFAULT_BOLD);
+                close.setBackground(gradient(new int[]{0xFFFF6FB5, 0xFFFF4FA3, 0xFFC792FF}, 18, 0));
+                close.setPadding(dp(16), dp(10), dp(16), dp(10));
+                buttons.addView(close);
+                return;
+            }
+            if (total > 0) {
+                int pct = (int) (done * 100 / total);
+                bar.setIndeterminate(false); bar.setProgress(pct);
+                status.setText(pct + "%  •  " + humanSize(done) + " dari " + humanSize(total));
+            } else {
+                bar.setIndeterminate(true);
+                status.setText("Mengunduh... " + humanSize(done));
+            }
+        } catch (Exception ignored) {}
+        handler.postDelayed(() -> pollDownload(id, name, dialog, bar, status, title, buttons), 500);
+    }
+
+    void openDownloadedFile(long id) {
+        try {
+            DownloadManager dm = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
+            Uri uri = dm.getUriForDownloadedFile(id);
+            if (uri == null) { toast("File tidak ditemukan"); return; }
+            String type = dm.getMimeTypeForDownloadedFile(id);
+            Intent open = new Intent(Intent.ACTION_VIEW);
+            open.setDataAndType(uri, type == null ? "*/*" : type);
+            open.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(open);
+        } catch (Exception e) { toast("Tidak ada aplikasi untuk membuka file ini"); }
+    }
 
     void registerUpdateReceiver() {
         BroadcastReceiver r = new BroadcastReceiver() {
             @Override public void onReceive(Context c, Intent i) {
                 long id = i.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1);
                 if (id == updateDownloadId && id != -1) openUpdateInstaller(id);
+                else if (activeDownloads.containsKey(id)) {
+                    String n = activeDownloads.remove(id);
+                    toast("Unduhan selesai: " + n);
+                }
             }
         };
         IntentFilter f = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
