@@ -162,6 +162,48 @@ public class MainActivity extends Activity {
         try { w.evaluateJavascript(
             "(function(){var s=document.getElementById('aurora-dark');if(s)s.remove();})()", null);
         } catch (Exception ignored) {}
+        fixGoogleLogo(w);
+    }
+    // Google asli standar: doodle bergerak/musiman di homepage diganti logo
+    // Google biasa (transparan) dari server Google sendiri, jadi tidak ada
+    // gambar bergerak dan tidak ada kotak putih. Dark pakai logo versi light,
+    // terang pakai logo warna biasa. Hanya homepage Google, bukan hasil cari.
+    void fixGoogleLogo(WebView w) {
+        if (w == null) return;
+        String url = w.getUrl();
+        if (url == null) return;
+        try {
+            Uri u = Uri.parse(url);
+            String host = u.getHost();
+            if (host == null || !(host.contains("google."))) return;
+            String path = u.getPath();
+            if (path != null && !(path.equals("/") || path.equals("/webhp")
+                    || path.equals("/search") && u.getQueryParameter("q") == null)) return;
+            if (u.getQueryParameter("q") != null) return;
+        } catch (Exception ignored) { return; }
+        String logo = darkMode
+            ? "https://www.google.com/images/branding/googlelogo/2x/googlelogo_light_color_272x92dp.png"
+            : "https://www.google.com/images/branding/googlelogo/2x/googlelogo_color_272x92dp.png";
+        String js = "(function(){var logo='" + logo + "';"
+            + "function std(img){if(img.dataset.auroraStd)return;img.dataset.auroraStd='1';"
+            + "img.removeAttribute('srcset');img.src=logo;img.alt='Google';"
+            + "img.style.background='transparent';img.style.width='272px';"
+            + "img.style.maxWidth='82vw';img.style.height='auto';img.style.objectFit='contain';"
+            + "var p=img.parentElement;for(var i=0;i<5&&p&&p!==document.body;i++){"
+            + "p.style.background='transparent';p.style.backgroundImage='none';"
+            + "p.style.height='auto';p.style.minHeight='0';p=p.parentElement;}}"
+            + "function fix(){try{"
+            + "var links=document.querySelectorAll('a[href*=\"doodles\"]');"
+            + "for(var i=0;i<links.length;i++){var a=links[i];"
+            + "if(!a.dataset.auroraStd){a.dataset.auroraStd='1';"
+            + "a.innerHTML='<img alt=\"Google\">';std(a.querySelector('img'));}}"
+            + "var imgs=document.querySelectorAll('img');"
+            + "for(var j=0;j<imgs.length;j++){var im=imgs[j];var s=im.src||'';"
+            + "if(s.indexOf('/logos/doodles/')>=0||im.alt==='Google')std(im);}"
+            + "}catch(e){}}"
+            + "fix();var n=0;var iv=setInterval(function(){fix();if(++n>25)clearInterval(iv);},400);"
+            + "})()";
+        try { w.evaluateJavascript(js, null); } catch (Exception ignored) {}
     }
     // Reset preferensi tema Google (cookie PREF) + cache agar Google tidak
     // menyajikan tema lama dari cache/cookie. Cookie login tidak disentuh.

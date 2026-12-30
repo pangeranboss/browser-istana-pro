@@ -1,9 +1,1 @@
-{
-  "version": "2.4",
-  "version_code": 15,
-  "package": "com.aurora.glow",
-  "notes": "Update Aurora Glow: Google asli dark/terang tanpa kotak putih.",
-  "url": "https://github.com/pangeranboss/browser-istana-pro/releases/download/v2.4/aurora-glow-v2.4.apk",
-  "sha256": "b71e05480c5c84d95bca3487990102200f1cffd86a4f014c55c7cb5c0bbfa575",
-  "pub_date": "2026-12-31"
-}
+{"notes":"Update Aurora Glow: Google asli logo standar, tanpa doodle bergerak dan tanpa kotak putih.","package":"com.aurora.glow","pub_date":"2026-12-31","sha256":"0266475c208a5beacee2957ab7c07c209e6ed6b4000691576f4fe94502446099","url":"https://github.com/pangeranboss/browser-istana-pro/releases/download/v2.5/aurora-glow-v2.5.apk","version":"2.5","version_code":16}
