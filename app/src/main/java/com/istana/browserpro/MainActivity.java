@@ -54,9 +54,12 @@ public class MainActivity extends Activity {
     static final int CYAN = 0xFF19D3E6, TEXT = 0xFFFFFFFF, MUTED = 0xFF9FC6D8;
     static final String HOME = "https://muse.ai";
     static final String UPDATE_FEED = "https://raw.githubusercontent.com/pangeranboss/browser-istana-pro/main/latest.json";
-    static final int VERSION_CODE = 3;
-    static final String VERSION_NAME = "1.2";
+    static final int VERSION_CODE = 4;
+    static final String VERSION_NAME = "1.3";
     long updateDownloadId = -1;
+    boolean updateChecking = false;
+    boolean updateDialogShowing = false;
+    long lastUpdateCheck = 0;
     static final String DESKTOP_UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
     final List<WebView> tabs = new ArrayList<>();
@@ -474,10 +477,15 @@ public class MainActivity extends Activity {
     }
 
     void checkUpdate(boolean manual) {
+        long now = System.currentTimeMillis();
+        if (updateChecking || updateDialogShowing) return;
+        if (!manual && now - lastUpdateCheck < 60000) return;
+        lastUpdateCheck = now;
+        updateChecking = true;
         if (manual) toast("Mengecek update...");
         new Thread(() -> {
             try {
-                HttpURLConnection conn = (HttpURLConnection) new URL(UPDATE_FEED).openConnection();
+                HttpURLConnection conn = (HttpURLConnection) new URL(UPDATE_FEED + "?t=" + System.currentTimeMillis()).openConnection();
                 conn.setConnectTimeout(15000); conn.setReadTimeout(15000);
                 conn.setRequestProperty("Cache-Control", "no-cache");
                 if (conn.getResponseCode() != 200) throw new Exception("server " + conn.getResponseCode());
@@ -491,12 +499,16 @@ public class MainActivity extends Activity {
                 String url = j.getString("url");
                 String notes = j.optString("notes", "");
                 runOnUiThread(() -> {
+                    updateChecking = false;
+                    if (isFinishing() || isDestroyed()) return;
                     if (code > VERSION_CODE) {
+                        updateDialogShowing = true;
                         new AlertDialog.Builder(this)
                             .setTitle("Versi " + version + " sudah tersedia")
                             .setMessage(notes.isEmpty() ? "Update Browser Istana Pro sekarang?" : notes)
-                            .setPositiveButton("Update Sekarang", (d, w) -> downloadUpdate(url, version))
-                            .setNegativeButton("Nanti", null)
+                            .setPositiveButton("Update Sekarang", (d, w) -> { updateDialogShowing = false; downloadUpdate(url, version); })
+                            .setNegativeButton("Nanti", (d, w) -> updateDialogShowing = false)
+                            .setOnCancelListener(d -> updateDialogShowing = false)
                             .show();
                     } else if (manual) {
                         new AlertDialog.Builder(this)
@@ -506,7 +518,10 @@ public class MainActivity extends Activity {
                     }
                 });
             } catch (Exception e) {
-                if (manual) runOnUiThread(() -> toast("Gagal cek update, coba lagi sebentar lagi"));
+                runOnUiThread(() -> {
+                    updateChecking = false;
+                    if (manual) toast("Gagal cek update, coba lagi sebentar lagi");
+                });
             }
         }).start();
     }
@@ -549,5 +564,6 @@ public class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         for (WebView w : tabs) w.onResume();
+        checkUpdate(false);
     }
 }
