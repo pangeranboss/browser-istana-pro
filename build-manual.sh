@@ -9,13 +9,13 @@ export JAVA_HOME="$HOME/jdk-17"
 OUT=build/manual
 rm -rf "$OUT"; mkdir -p "$OUT/res" "$OUT/gen" "$OUT/classes" "$OUT/dex"
 
-sed 's|<manifest |<manifest package="com.istana.browserpro" |' \
+sed 's|<manifest |<manifest package="com.aurora.glow" |' \
   app/src/main/AndroidManifest.xml > "$OUT/AndroidManifest.xml"
 "$BT/aapt2" compile --dir app/src/main/res -o "$OUT/res.zip"
 "$BT/aapt2" link -o "$OUT/base.apk" -I "$JAR" \
   --manifest "$OUT/AndroidManifest.xml" \
   --java "$OUT/gen" --min-sdk-version 24 --target-sdk-version 34 \
-  --version-code 9 --version-name 1.8 \
+  --version-code 10 --version-name 1.9 \
   "$OUT/res.zip"
 
 find app/src/main/java "$OUT/gen" -name '*.java' > "$OUT/sources.txt"
@@ -33,8 +33,8 @@ PASS=$(grep '^storePassword=' keystore.properties | cut -d= -f2-)
 "$BT/apksigner" sign --ks app/browser-istana-pro.keystore \
   --ks-key-alias browser-istana-pro \
   --ks-pass "pass:$PASS" --key-pass "pass:$PASS" \
-  --out aurora-glow-v1.8.apk "$OUT/aligned.apk"
-"$BT/apksigner" verify --verbose aurora-glow-v1.8.apk
-echo "APK: $(pwd)/aurora-glow-v1.8.apk"
-ls -la aurora-glow-v1.8.apk
-sha256sum aurora-glow-v1.8.apk
+  --out aurora-glow-v1.9.apk "$OUT/aligned.apk"
+"$BT/apksigner" verify --verbose aurora-glow-v1.9.apk
+echo "APK: $(pwd)/aurora-glow-v1.9.apk"
+ls -la aurora-glow-v1.9.apk
+sha256sum aurora-glow-v1.9.apk
