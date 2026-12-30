@@ -70,12 +70,12 @@ public class MainActivity extends Activity {
     // Versi dibaca dari APK terinstall agar tidak loop menawarkan versi yang sama.
     int installedVersionCode() {
         try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; }
-        catch (Exception e) { return 13; }
+        catch (Exception e) { return 15; }
     }
     String installedVersionName() {
         try { String v = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
-              return v == null ? "2.2" : v; }
-        catch (Exception e) { return "2.2"; }
+              return v == null ? "2.4" : v; }
+        catch (Exception e) { return "2.4"; }
     }
     long updateDownloadId = -1;
     final Handler handler = new Handler(Looper.getMainLooper());
@@ -142,26 +142,38 @@ public class MainActivity extends Activity {
         for (WebView w : tabs) { w.setBackgroundColor(bgColor()); applyWebDark(w); }
         syncNav();
     }
-    // Halaman web gelap asli: uiMode malam (attachBaseContext) membuat situs
-    // membaca prefers-color-scheme: dark dan menyajikan tema gelapnya sendiri
-    // (logo Google transparan, tanpa kotak putih). Situs yang hanya terang
-    // digelapkan algoritmik bawaan WebView, bukan invert CSS kasar.
+    // Google asli: JANGAN paksa gelap (force-dark/algorithmic/invert) karena
+    // halaman jadi hitam tapi gambar doodle tetap kotak putih. Tema web murni
+    // dari prefers-color-scheme (uiMode di attachBaseContext), jadi Google
+    // menyajikan tema dark/terang aslinya sendiri, logo menyatu tanpa kotak.
     void applyWebDark(WebView w) {
         if (w == null) return;
         try {
             java.lang.reflect.Method m = w.getSettings().getClass()
                     .getMethod("setAlgorithmicDarkeningAllowed", boolean.class);
-            m.invoke(w.getSettings(), darkMode);
+            m.invoke(w.getSettings(), false);
         } catch (Exception ignored) {}
         try {
             java.lang.reflect.Method m = w.getSettings().getClass()
                     .getMethod("setForceDark", int.class);
-            m.invoke(w.getSettings(), darkMode ? 2 : 0);
+            m.invoke(w.getSettings(), 0);
         } catch (Exception ignored) {}
         // Bersihkan sisa style invert dari versi lama bila masih menempel.
         try { w.evaluateJavascript(
             "(function(){var s=document.getElementById('aurora-dark');if(s)s.remove();})()", null);
         } catch (Exception ignored) {}
+    }
+    // Reset preferensi tema Google (cookie PREF) + cache agar Google tidak
+    // menyajikan tema lama dari cache/cookie. Cookie login tidak disentuh.
+    void resetGoogleTheme() {
+        try {
+            CookieManager cm = CookieManager.getInstance();
+            String exp = "PREF=; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Path=/";
+            cm.setCookie("https://www.google.com", exp);
+            cm.setCookie("https://google.com", exp + "; Domain=.google.com");
+            cm.flush();
+        } catch (Exception ignored) {}
+        try { new WebView(this).clearCache(true); } catch (Exception ignored) {}
     }
 
     @Override protected void attachBaseContext(Context base) {
@@ -210,6 +222,10 @@ public class MainActivity extends Activity {
         TEXT = darkMode ? 0xFFFFE4F0 : 0xFF5B2144;
         MUTED = darkMode ? 0xFFD8A7BE : 0xFFA05C7E;
         CookieManager.getInstance().setAcceptCookie(true);
+        if (!prefs.getBoolean("googleNativeV24", false)) {
+            resetGoogleTheme();
+            prefs.edit().putBoolean("googleNativeV24", true).apply();
+        }
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -578,6 +594,7 @@ public class MainActivity extends Activity {
                         String u = w.getUrl();
                         sb.append(u == null ? HOME : u).append("\n");
                     }
+                    resetGoogleTheme();
                     prefs.edit().putBoolean("dark", darkMode)
                             .putString("restoreTabs", sb.toString())
                             .putInt("restoreCurrent", current).apply();

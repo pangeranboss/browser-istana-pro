@@ -1,9 +1,9 @@
 {
-  "version": "2.3",
-  "version_code": 14,
+  "version": "2.4",
+  "version_code": 15,
   "package": "com.aurora.glow",
-  "notes": "Update Aurora Glow: Mode Dark diperbaiki.",
-  "url": "https://github.com/pangeranboss/browser-istana-pro/releases/download/v2.3/aurora-glow-v2.3.apk",
-  "sha256": "948d705462b2d849015118415f851e3edaee03b12cb544cdb3c5ce54f266d412",
+  "notes": "Update Aurora Glow: Google asli dark/terang tanpa kotak putih.",
+  "url": "https://github.com/pangeranboss/browser-istana-pro/releases/download/v2.4/aurora-glow-v2.4.apk",
+  "sha256": "b71e05480c5c84d95bca3487990102200f1cffd86a4f014c55c7cb5c0bbfa575",
   "pub_date": "2026-12-31"
 }
