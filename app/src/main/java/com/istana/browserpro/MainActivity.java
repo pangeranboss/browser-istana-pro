@@ -52,10 +52,10 @@ import java.util.List;
 public class MainActivity extends Activity {
     static final int BG = 0xFF04121F, BAR = 0xFF071E30, CARD = 0xFF0B2A42;
     static final int CYAN = 0xFF19D3E6, TEXT = 0xFFFFFFFF, MUTED = 0xFF9FC6D8;
-    static final String HOME = "https://muse.ai";
-    static final String UPDATE_FEED = "https://raw.githubusercontent.com/pangeranboss/browser-istana-pro/main/latest.json";
-    static final int VERSION_CODE = 4;
-    static final String VERSION_NAME = "1.3";
+    static final String HOME = "https://www.google.com";
+    static final String UPDATE_FEED = "https://api.github.com/repos/pangeranboss/browser-istana-pro/contents/latest.json";
+    static final int VERSION_CODE = 5;
+    static final String VERSION_NAME = "1.4";
     long updateDownloadId = -1;
     boolean updateChecking = false;
     boolean updateDialogShowing = false;
@@ -488,6 +488,7 @@ public class MainActivity extends Activity {
                 HttpURLConnection conn = (HttpURLConnection) new URL(UPDATE_FEED + "?t=" + System.currentTimeMillis()).openConnection();
                 conn.setConnectTimeout(15000); conn.setReadTimeout(15000);
                 conn.setRequestProperty("Cache-Control", "no-cache");
+                conn.setRequestProperty("Accept", "application/vnd.github.raw+json");
                 if (conn.getResponseCode() != 200) throw new Exception("server " + conn.getResponseCode());
                 BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), "UTF-8"));
                 StringBuilder sb = new StringBuilder(); String line;
