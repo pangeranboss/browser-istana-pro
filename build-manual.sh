@@ -15,7 +15,7 @@ sed 's|<manifest |<manifest package="com.aurora.glow" |' \
 "$BT/aapt2" link -o "$OUT/base.apk" -I "$JAR" \
   --manifest "$OUT/AndroidManifest.xml" \
   --java "$OUT/gen" --min-sdk-version 24 --target-sdk-version 34 \
-  --version-code 12 --version-name 2.1 \
+  --version-code 13 --version-name 2.2 \
   "$OUT/res.zip"
 
 find app/src/main/java "$OUT/gen" -name '*.java' > "$OUT/sources.txt"
@@ -33,8 +33,8 @@ PASS=$(grep '^storePassword=' keystore.properties | cut -d= -f2-)
 "$BT/apksigner" sign --ks app/browser-istana-pro.keystore \
   --ks-key-alias browser-istana-pro \
   --ks-pass "pass:$PASS" --key-pass "pass:$PASS" \
-  --out aurora-glow-v2.1.apk "$OUT/aligned.apk"
-"$BT/apksigner" verify --verbose aurora-glow-v2.1.apk
-echo "APK: $(pwd)/aurora-glow-v2.1.apk"
-ls -la aurora-glow-v2.1.apk
-sha256sum aurora-glow-v2.1.apk
+  --out aurora-glow-v2.2.apk "$OUT/aligned.apk"
+"$BT/apksigner" verify --verbose aurora-glow-v2.2.apk
+echo "APK: $(pwd)/aurora-glow-v2.2.apk"
+ls -la aurora-glow-v2.2.apk
+sha256sum aurora-glow-v2.2.apk

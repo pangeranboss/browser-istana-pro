@@ -52,19 +52,29 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class MainActivity extends Activity {
-    static final int BG = 0xFFFFF7FA, BAR = 0xFFFFFFFF, CARD = 0xFFFFE4F0;
-    static final int CYAN = 0xFFFF4FA3, TEXT = 0xFF5B2144, MUTED = 0xFFA05C7E;
+    static final int CYAN = 0xFFFF4FA3;
+    boolean darkMode = false;
+    int TEXT = 0xFF5B2144, MUTED = 0xFFA05C7E;
+    int bgColor() { return darkMode ? 0xFF1A0F16 : 0xFFFFF7FA; }
+    int titleColor() { return darkMode ? 0xFFFF8FC7 : 0xFFD6337A; }
+    int rowColor() { return darkMode ? 0xFF3A1E30 : 0xFFFFEAF3; }
+    int iconBgColor() { return darkMode ? 0xFF2E1626 : 0xFFFFF0F6; }
+    GradientDrawable panelGradient(int radius) {
+        return darkMode
+            ? gradient(new int[]{0xFF2A1622, 0xFF351B2C, 0xFF24121E}, radius, 0xFFFF6FB5)
+            : gradient(new int[]{0xFFFFFFFF, 0xFFFFE4F0, 0xFFFFF7FA}, radius, 0xFFFF6FB5);
+    }
     static final String HOME = "https://www.google.com";
     static final String UPDATE_FEED = "https://api.github.com/repos/pangeranboss/browser-istana-pro/contents/latest.json";
     // Versi dibaca dari APK terinstall agar tidak loop menawarkan versi yang sama.
     int installedVersionCode() {
         try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; }
-        catch (Exception e) { return 11; }
+        catch (Exception e) { return 13; }
     }
     String installedVersionName() {
         try { String v = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
-              return v == null ? "2.1" : v; }
-        catch (Exception e) { return "2.1"; }
+              return v == null ? "2.2" : v; }
+        catch (Exception e) { return "2.2"; }
     }
     long updateDownloadId = -1;
     final Handler handler = new Handler(Looper.getMainLooper());
@@ -77,6 +87,7 @@ public class MainActivity extends Activity {
     final List<WebView> tabs = new ArrayList<>();
     int current = 0;
     boolean desktopMode = false;
+    LinearLayout rootLayout, topBar, bottomBar, addrWrapLayout;
     FrameLayout webHolder;
     EditText address;
     TextView tabCount;
@@ -102,7 +113,55 @@ public class MainActivity extends Activity {
         return g;
     }
     GradientDrawable barGradient() {
-        return gradient(new int[]{0xFFFFFFFF, 0xFFFFE4F0, 0xFFFFFFFF}, 0, 0);
+        return darkMode
+            ? gradient(new int[]{0xFF24121E, 0xFF2E1626, 0xFF24121E}, 0, 0)
+            : gradient(new int[]{0xFFFFFFFF, 0xFFFFE4F0, 0xFFFFFFFF}, 0, 0);
+    }
+    GradientDrawable addrGradient() {
+        return darkMode
+            ? gradient(new int[]{0xFF331A2B, 0xFF2A1422}, 22, 0xFFFF6FB5)
+            : gradient(new int[]{0xFFFFE4F0, 0xFFFFF0F6}, 22, 0xFFFF6FB5);
+    }
+    void applyTheme() {
+        TEXT = darkMode ? 0xFFFFE4F0 : 0xFF5B2144;
+        MUTED = darkMode ? 0xFFD8A7BE : 0xFFA05C7E;
+        if (rootLayout != null) rootLayout.setBackgroundColor(bgColor());
+        if (topBar != null) topBar.setBackground(barGradient());
+        if (bottomBar != null) bottomBar.setBackground(barGradient());
+        if (addrWrapLayout != null) addrWrapLayout.setBackground(addrGradient());
+        if (address != null) { address.setTextColor(TEXT); address.setHintTextColor(MUTED); }
+        if (webHolder != null) webHolder.setBackgroundColor(bgColor());
+        getWindow().setStatusBarColor(bgColor());
+        getWindow().setNavigationBarColor(bgColor());
+        View decor = getWindow().getDecorView();
+        int flags = decor.getSystemUiVisibility();
+        if (darkMode) flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+        else flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+        decor.setSystemUiVisibility(flags);
+        for (WebView w : tabs) { w.setBackgroundColor(bgColor()); applyWebDark(w); }
+        syncNav();
+    }
+    // Halaman web ikut gelap: balik warna hanya bila latar situs terang,
+    // gambar/video dibalik lagi agar tetap normal.
+    void applyWebDark(WebView w) {
+        if (w == null) return;
+        try {
+            // Force-dark bawaan WebView bila tersedia di perangkat ini.
+            java.lang.reflect.Method m = w.getSettings().getClass()
+                    .getMethod("setForceDark", int.class);
+            m.invoke(w.getSettings(), darkMode ? 2 : 0);
+        } catch (Exception ignored) {}
+        String js = darkMode
+            ? "(function(){var s=document.getElementById('aurora-dark');if(s)return;"
+              + "var bg=getComputedStyle(document.body||document.documentElement).backgroundColor;"
+              + "var m=bg.match(/\\d+/g);var lum=m?(+m[0]*299+ +m[1]*587+ +m[2]*114)/1000:255;"
+              + "if(lum<128)return;"
+              + "s=document.createElement('style');s.id='aurora-dark';"
+              + "s.textContent='html{filter:invert(1) hue-rotate(180deg);background:#1a0f16!important}"
+              + "img,video,canvas,iframe{filter:invert(1) hue-rotate(180deg)}';"
+              + "(document.head||document.documentElement).appendChild(s);})()"
+            : "(function(){var s=document.getElementById('aurora-dark');if(s)s.remove();})()";
+        try { w.evaluateJavascript(js, null); } catch (Exception ignored) {}
     }
 
     TextView btn(String label, int size, View.OnClickListener l) {
@@ -129,31 +188,34 @@ public class MainActivity extends Activity {
 
     void syncNav() {
         if (tabs.isEmpty() || backBtn == null) return;
-        backBtn.setColorFilter(web().canGoBack() ? 0xFFFF4FA3 : 0xFFD8A7BE);
-        forwardBtn.setColorFilter(web().canGoForward() ? 0xFFC792FF : 0xFFD8A7BE);
+        backBtn.setColorFilter(web().canGoBack() ? 0xFFFF4FA3 : (darkMode ? 0xFF7A4A63 : 0xFFD8A7BE));
+        forwardBtn.setColorFilter(web().canGoForward() ? 0xFFC792FF : (darkMode ? 0xFF7A4A63 : 0xFFD8A7BE));
     }
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         prefs = getSharedPreferences("browser_istana_pro", MODE_PRIVATE);
         desktopMode = prefs.getBoolean("desktop", false);
+        darkMode = prefs.getBoolean("dark", false);
+        TEXT = darkMode ? 0xFFFFE4F0 : 0xFF5B2144;
+        MUTED = darkMode ? 0xFFD8A7BE : 0xFFA05C7E;
         CookieManager.getInstance().setAcceptCookie(true);
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(BG);
+        root.setBackgroundColor(bgColor()); rootLayout = root;
 
         // Address bar row (sesuai mockup: gembok + alamat + tab + titik tiga)
         LinearLayout top = new LinearLayout(this);
         top.setOrientation(LinearLayout.HORIZONTAL);
         top.setGravity(Gravity.CENTER_VERTICAL);
-        top.setBackground(barGradient());
+        top.setBackground(barGradient()); topBar = top;
         top.setPadding(dp(10), dp(8), dp(6), dp(8));
 
         LinearLayout addrWrap = new LinearLayout(this);
         addrWrap.setOrientation(LinearLayout.HORIZONTAL);
         addrWrap.setGravity(Gravity.CENTER_VERTICAL);
-        addrWrap.setBackground(gradient(new int[]{0xFFFFE4F0, 0xFFFFF0F6}, 22, 0xFFFF6FB5));
+        addrWrap.setBackground(addrGradient()); addrWrapLayout = addrWrap;
         addrWrap.setPadding(dp(12), 0, dp(6), 0);
         lockIcon = new ImageView(this);
         lockIcon.setImageResource(R.drawable.ic_lock);
@@ -198,7 +260,7 @@ public class MainActivity extends Activity {
         // Toolbar bawah (mockup: kembali, maju, refresh, tab, bookmark, menu)
         LinearLayout bottom = new LinearLayout(this);
         bottom.setOrientation(LinearLayout.HORIZONTAL);
-        bottom.setBackground(barGradient());
+        bottom.setBackground(barGradient()); bottomBar = bottom;
         bottom.setPadding(dp(4), dp(2), dp(4), dp(6));
         int[] icons = {R.drawable.ic_back, R.drawable.ic_forward, R.drawable.ic_refresh,
                 R.drawable.ic_tabs, R.drawable.ic_bookmark, R.drawable.ic_more};
@@ -220,6 +282,7 @@ public class MainActivity extends Activity {
         }
         root.addView(bottom);
         setContentView(root);
+        applyTheme();
 
         String start = HOME;
         Intent in = getIntent();
@@ -233,6 +296,7 @@ public class MainActivity extends Activity {
 
     WebView makeWebView() {
         WebView w = new WebView(this);
+        w.setBackgroundColor(bgColor());
         WebSettings s = w.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -258,6 +322,7 @@ public class MainActivity extends Activity {
                 if (v == web()) syncAddress(url);
             }
             @Override public void onPageFinished(WebView v, String url) {
+                applyWebDark(v);
                 CookieManager.getInstance().flush();
                 if (v == web()) syncAddress(url);
                 addHistory(v.getTitle(), url);
@@ -327,10 +392,10 @@ public class MainActivity extends Activity {
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
         panel.setPadding(dp(20), dp(18), dp(20), dp(14));
-        panel.setBackground(gradient(new int[]{0xFFFFFFFF, 0xFFFFE4F0, 0xFFFFF7FA}, 26, 0xFFFF6FB5));
+        panel.setBackground(panelGradient(26));
         TextView title = new TextView(this);
         title.setText("Tab (" + tabs.size() + ")");
-        title.setTextColor(0xFFD6337A); title.setTextSize(21);
+        title.setTextColor(titleColor()); title.setTextSize(21);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         panel.addView(title);
         TextView sub = new TextView(this);
@@ -354,7 +419,7 @@ public class MainActivity extends Activity {
             row.setPadding(dp(12), dp(10), dp(12), dp(10));
             row.setBackground(i == current
                 ? gradient(new int[]{0xFFFF6FB5, 0xFFFF4FA3, 0xFFC792FF}, 16, 0)
-                : rounded(0xFFFFEAF3, 16, 0x55FF4FA3));
+                : rounded(rowColor(), 16, 0x55FF4FA3));
             LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             rp.setMargins(0, 0, 0, dp(7));
@@ -414,10 +479,10 @@ public class MainActivity extends Activity {
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
         panel.setPadding(dp(18), dp(16), dp(18), dp(12));
-        panel.setBackground(gradient(new int[]{0xFFFFFFFF, 0xFFFFE4F0, 0xFFFFF7FA}, 24, 0xFFFF6FB5));
+        panel.setBackground(panelGradient(24));
         TextView title = new TextView(this);
         title.setText("Aurora Glow");
-        title.setTextColor(0xFFD6337A); title.setTextSize(21);
+        title.setTextColor(titleColor()); title.setTextSize(21);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         panel.addView(title);
         TextView sub = new TextView(this);
@@ -430,24 +495,26 @@ public class MainActivity extends Activity {
         list.setOrientation(LinearLayout.VERTICAL);
         scroll.addView(list);
         panel.addView(scroll, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(430)));
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(480)));
         AlertDialog dialog = new AlertDialog.Builder(this).setView(panel).create();
         String[] labels = {"Tab Baru", "Tambah Bookmark", "Bookmark", "Riwayat", "Unduhan",
-                desktopMode ? "Mode Desktop aktif" : "Mode Desktop", "Bagikan Halaman",
+                desktopMode ? "Mode Desktop aktif" : "Mode Desktop",
+                darkMode ? "Mode Dark aktif" : "Mode Dark", "Bagikan Halaman",
                 "Halaman Awal (Google)", "Cek Update", "Tentang Aurora Glow"};
         int[] icons = {R.drawable.ic_add, R.drawable.ic_star, R.drawable.ic_bookmark,
                 R.drawable.ic_history, R.drawable.ic_download, R.drawable.ic_desktop,
-                R.drawable.ic_share, R.drawable.ic_home, R.drawable.ic_update, R.drawable.ic_info};
+                R.drawable.ic_dark, R.drawable.ic_share, R.drawable.ic_home,
+                R.drawable.ic_update, R.drawable.ic_info};
         int[] colors = {0xFFFF6FB5, 0xFFF59E0B, 0xFFFF4FA3, 0xFFC792FF, 0xFF14B8A6,
-                0xFF6366F1, 0xFFFF4FA3, 0xFF2E9E5B, 0xFFFF5C8A, 0xFFB388FF};
-        int[] ids = {1, 2, 3, 4, 5, 6, 7, 8, 10, 9};
+                0xFF6366F1, 0xFF8B5CF6, 0xFFFF4FA3, 0xFF2E9E5B, 0xFFFF5C8A, 0xFFB388FF};
+        int[] ids = {1, 2, 3, 4, 5, 6, 11, 7, 8, 10, 9};
         for (int i = 0; i < labels.length; i++) {
             final int id = ids[i];
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(dp(10), dp(9), dp(10), dp(9));
-            row.setBackground(rounded(0xFFFFEAF3, 16, 0x33FF8FC7));
+            row.setBackground(rounded(rowColor(), 16, 0x33FF8FC7));
             LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             rp.setMargins(0, 0, 0, dp(7));
@@ -455,7 +522,7 @@ public class MainActivity extends Activity {
             iv.setImageResource(icons[i]);
             iv.setColorFilter(colors[i]);
             iv.setPadding(dp(8), dp(8), dp(8), dp(8));
-            iv.setBackground(rounded(0xFFFFF0F6, 14, colors[i]));
+            iv.setBackground(rounded(iconBgColor(), 14, colors[i]));
             row.addView(iv, new LinearLayout.LayoutParams(dp(42), dp(42)));
             TextView tv = new TextView(this);
             tv.setText(labels[i]); tv.setTextColor(TEXT); tv.setTextSize(16);
@@ -487,6 +554,12 @@ public class MainActivity extends Activity {
                     web().reload();
                     toast(desktopMode ? "Mode Desktop aktif" : "Mode Mobile aktif");
                     break;
+                case 11:
+                    darkMode = !darkMode;
+                    prefs.edit().putBoolean("dark", darkMode).apply();
+                    applyTheme();
+                    toast(darkMode ? "Mode Dark aktif" : "Mode Terang aktif");
+                    break;
                 case 7:
                     Intent sh = new Intent(Intent.ACTION_SEND);
                     sh.setType("text/plain");
@@ -509,9 +582,9 @@ public class MainActivity extends Activity {
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
         panel.setPadding(dp(22), dp(20), dp(22), dp(16));
-        panel.setBackground(gradient(new int[]{0xFFFFFFFF, 0xFFFFE4F0, 0xFFFFF7FA}, 26, 0xFFFF6FB5));
+        panel.setBackground(panelGradient(26));
         TextView title = new TextView(this);
-        title.setText(titleText); title.setTextColor(0xFFD6337A);
+        title.setText(titleText); title.setTextColor(titleColor());
         title.setTextSize(21); title.setTypeface(Typeface.DEFAULT_BOLD);
         panel.addView(title);
         TextView msg = new TextView(this);
@@ -589,9 +662,9 @@ public class MainActivity extends Activity {
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
         panel.setPadding(dp(20), dp(18), dp(20), dp(14));
-        panel.setBackground(gradient(new int[]{0xFFFFFFFF, 0xFFFFE4F0, 0xFFFFF7FA}, 26, 0xFFFF6FB5));
+        panel.setBackground(panelGradient(26));
         TextView tvTitle = new TextView(this);
-        tvTitle.setText(title); tvTitle.setTextColor(0xFFD6337A); tvTitle.setTextSize(21);
+        tvTitle.setText(title); tvTitle.setTextColor(titleColor()); tvTitle.setTextSize(21);
         tvTitle.setTypeface(Typeface.DEFAULT_BOLD); tvTitle.setPadding(0, 0, 0, dp(12));
         panel.addView(tvTitle);
         ScrollView scroll = new ScrollView(this);
@@ -603,7 +676,7 @@ public class MainActivity extends Activity {
         for (String[] item : list) {
             LinearLayout row = new LinearLayout(this); row.setOrientation(LinearLayout.VERTICAL);
             row.setPadding(dp(12), dp(9), dp(12), dp(9));
-            row.setBackground(rounded(0xFFFFEAF3, 16, 0x55FF4FA3));
+            row.setBackground(rounded(rowColor(), 16, 0x55FF4FA3));
             LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             rp.setMargins(0, 0, 0, dp(7));
@@ -641,9 +714,9 @@ public class MainActivity extends Activity {
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
         panel.setPadding(dp(20), dp(18), dp(20), dp(14));
-        panel.setBackground(gradient(new int[]{0xFFFFFFFF, 0xFFFFE4F0, 0xFFFFF7FA}, 26, 0xFFFF6FB5));
+        panel.setBackground(panelGradient(26));
         TextView tvTitle = new TextView(this);
-        tvTitle.setText("Unduhan"); tvTitle.setTextColor(0xFFD6337A); tvTitle.setTextSize(21);
+        tvTitle.setText("Unduhan"); tvTitle.setTextColor(titleColor()); tvTitle.setTextSize(21);
         tvTitle.setTypeface(Typeface.DEFAULT_BOLD);
         panel.addView(tvTitle);
         TextView sub = new TextView(this);
@@ -696,7 +769,7 @@ public class MainActivity extends Activity {
                         row.setOrientation(LinearLayout.HORIZONTAL);
                         row.setGravity(Gravity.CENTER_VERTICAL);
                         row.setPadding(dp(12), dp(10), dp(8), dp(10));
-                        row.setBackground(rounded(0xFFFFEAF3, 16, 0x55FF4FA3));
+                        row.setBackground(rounded(rowColor(), 16, 0x55FF4FA3));
                         LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(
                                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                         rp.setMargins(0, 0, 0, dp(7));
@@ -704,7 +777,7 @@ public class MainActivity extends Activity {
                         iv.setImageResource(R.drawable.ic_download);
                         iv.setColorFilter(statusColor);
                         iv.setPadding(dp(8), dp(8), dp(8), dp(8));
-                        iv.setBackground(rounded(0xFFFFF0F6, 14, statusColor));
+                        iv.setBackground(rounded(iconBgColor(), 14, statusColor));
                         row.addView(iv, new LinearLayout.LayoutParams(dp(42), dp(42)));
                         LinearLayout texts = new LinearLayout(this);
                         texts.setOrientation(LinearLayout.VERTICAL);
@@ -742,7 +815,7 @@ public class MainActivity extends Activity {
             empty.setTextColor(MUTED); empty.setTextSize(15);
             empty.setGravity(Gravity.CENTER);
             empty.setPadding(dp(12), dp(36), dp(12), dp(36));
-            empty.setBackground(rounded(0xFFFFEAF3, 16, 0x55FF4FA3));
+            empty.setBackground(rounded(rowColor(), 16, 0x55FF4FA3));
             rows.addView(empty);
         }
         LinearLayout buttons = new LinearLayout(this); buttons.setOrientation(LinearLayout.HORIZONTAL);
@@ -789,9 +862,9 @@ public class MainActivity extends Activity {
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
         panel.setPadding(dp(22), dp(20), dp(22), dp(16));
-        panel.setBackground(gradient(new int[]{0xFFFFFFFF, 0xFFFFE4F0, 0xFFFFF7FA}, 26, 0xFFFF6FB5));
+        panel.setBackground(panelGradient(26));
         TextView title = new TextView(this);
-        title.setText("Mengunduh file"); title.setTextColor(0xFFD6337A);
+        title.setText("Mengunduh file"); title.setTextColor(titleColor());
         title.setTextSize(20); title.setTypeface(Typeface.DEFAULT_BOLD);
         panel.addView(title);
         TextView file = new TextView(this);
@@ -802,7 +875,7 @@ public class MainActivity extends Activity {
         ProgressBar bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         bar.setMax(100); bar.setProgress(0);
         bar.setProgressTintList(android.content.res.ColorStateList.valueOf(0xFFFF4FA3));
-        bar.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFFFFE4F0));
+        bar.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(darkMode ? 0xFF3A1E30 : 0xFFFFE4F0));
         panel.addView(bar, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(14)));
         TextView status = new TextView(this);

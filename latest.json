@@ -1,9 +1,9 @@
 {
-  "version": "2.1",
-  "version_code": 12,
+  "version": "2.2",
+  "version_code": 13,
   "package": "com.aurora.glow",
-  "notes": "Update Aurora Glow: logo putih pink.",
-  "url": "https://github.com/pangeranboss/browser-istana-pro/releases/download/v2.1/aurora-glow-v2.1.apk",
-  "sha256": "bc726e74611333728f0fcf96e7107791459d8a226740bc386d5b37c8eadaf761",
+  "notes": "Update Aurora Glow: Mode Dark.",
+  "url": "https://github.com/pangeranboss/browser-istana-pro/releases/download/v2.2/aurora-glow-v2.2.apk",
+  "sha256": "f686f2c628c5f6bd05462b907911545929ebfa36728add7d6d6ac0150a865f71",
   "pub_date": "2026-12-31"
 }
