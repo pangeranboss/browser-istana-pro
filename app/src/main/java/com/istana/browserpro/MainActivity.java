@@ -50,12 +50,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class MainActivity extends Activity {
-    static final int BG = 0xFF04121F, BAR = 0xFF071E30, CARD = 0xFF0B2A42;
-    static final int CYAN = 0xFF19D3E6, TEXT = 0xFFFFFFFF, MUTED = 0xFF9FC6D8;
+    static final int BG = 0xFF170A26, BAR = 0xFF2A0F35, CARD = 0xFF3A1747;
+    static final int CYAN = 0xFFFF6FB5, TEXT = 0xFFFFFFFF, MUTED = 0xFFF3C6DE;
     static final String HOME = "https://www.google.com";
     static final String UPDATE_FEED = "https://api.github.com/repos/pangeranboss/browser-istana-pro/contents/latest.json";
-    static final int VERSION_CODE = 5;
-    static final String VERSION_NAME = "1.4";
+    static final int VERSION_CODE = 6;
+    static final String VERSION_NAME = "1.5";
     long updateDownloadId = -1;
     boolean updateChecking = false;
     boolean updateDialogShowing = false;
@@ -83,6 +83,16 @@ public class MainActivity extends Activity {
         return g;
     }
 
+    GradientDrawable gradient(int[] colors, int radius, int stroke) {
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, colors);
+        g.setCornerRadius(dp(radius));
+        if (stroke != 0) g.setStroke(dp(1), stroke);
+        return g;
+    }
+    GradientDrawable barGradient() {
+        return gradient(new int[]{0xFF2A0F35, 0xFF4A123F, 0xFF2A0F35}, 0, 0);
+    }
+
     TextView btn(String label, int size, View.OnClickListener l) {
         TextView t = new TextView(this);
         t.setText(label); t.setTextColor(TEXT); t.setTextSize(size);
@@ -107,8 +117,8 @@ public class MainActivity extends Activity {
 
     void syncNav() {
         if (tabs.isEmpty() || backBtn == null) return;
-        backBtn.setColorFilter(web().canGoBack() ? TEXT : 0xFF4A6B7D);
-        forwardBtn.setColorFilter(web().canGoForward() ? TEXT : 0xFF4A6B7D);
+        backBtn.setColorFilter(web().canGoBack() ? 0xFFFF8FC7 : 0xFF6E4A63);
+        forwardBtn.setColorFilter(web().canGoForward() ? 0xFFC792FF : 0xFF6E4A63);
     }
 
     @Override protected void onCreate(Bundle b) {
@@ -125,13 +135,13 @@ public class MainActivity extends Activity {
         LinearLayout top = new LinearLayout(this);
         top.setOrientation(LinearLayout.HORIZONTAL);
         top.setGravity(Gravity.CENTER_VERTICAL);
-        top.setBackgroundColor(BAR);
+        top.setBackground(barGradient());
         top.setPadding(dp(10), dp(8), dp(6), dp(8));
 
         LinearLayout addrWrap = new LinearLayout(this);
         addrWrap.setOrientation(LinearLayout.HORIZONTAL);
         addrWrap.setGravity(Gravity.CENTER_VERTICAL);
-        addrWrap.setBackground(rounded(CARD, 22, 0xFF155E75));
+        addrWrap.setBackground(gradient(new int[]{0xFF3A1747, 0xFF57204E}, 22, 0xFFFF6FB5));
         addrWrap.setPadding(dp(12), 0, dp(6), 0);
         lockIcon = new ImageView(this);
         lockIcon.setImageResource(R.drawable.ic_lock);
@@ -155,11 +165,11 @@ public class MainActivity extends Activity {
         top.addView(addrWrap, new LinearLayout.LayoutParams(0, dp(46), 1));
 
         tabCount = btn("1", 14, v -> showTabs());
-        tabCount.setBackground(rounded(Color.TRANSPARENT, 8, CYAN));
+        tabCount.setBackground(gradient(new int[]{0xFFFF6FB5, 0xFFC792FF}, 10, 0)); tabCount.setTypeface(Typeface.DEFAULT_BOLD);
         LinearLayout.LayoutParams tcp = new LinearLayout.LayoutParams(dp(34), dp(34));
         tcp.setMargins(dp(8), 0, dp(2), 0);
         top.addView(tabCount, tcp);
-        top.addView(iconBtn(R.drawable.ic_more, TEXT, "Menu", v -> showMenu(v)),
+        top.addView(iconBtn(R.drawable.ic_more, 0xFFFF8FC7, "Menu", v -> showMenu(v)),
                 new LinearLayout.LayoutParams(dp(40), dp(44)));
         root.addView(top);
 
@@ -175,7 +185,7 @@ public class MainActivity extends Activity {
         // Toolbar bawah (mockup: kembali, maju, refresh, tab, bookmark, menu)
         LinearLayout bottom = new LinearLayout(this);
         bottom.setOrientation(LinearLayout.HORIZONTAL);
-        bottom.setBackgroundColor(BAR);
+        bottom.setBackground(barGradient());
         bottom.setPadding(dp(4), dp(2), dp(4), dp(6));
         int[] icons = {R.drawable.ic_back, R.drawable.ic_forward, R.drawable.ic_refresh,
                 R.drawable.ic_tabs, R.drawable.ic_bookmark, R.drawable.ic_more};
@@ -188,8 +198,9 @@ public class MainActivity extends Activity {
             v -> toggleBookmark(),
             v -> showMenu(v)
         };
+        int[] iconColors = {0xFFFF8FC7, 0xFFC792FF, 0xFFFF6FAE, 0xFFFFB3D9, 0xFFFF4FA3, 0xFFE8B4FF};
         for (int i = 0; i < icons.length; i++) {
-            ImageView t = iconBtn(icons[i], i == 4 ? CYAN : TEXT, descs[i], acts[i]);
+            ImageView t = iconBtn(icons[i], iconColors[i], descs[i], acts[i]);
             if (i == 0) backBtn = t;
             if (i == 1) forwardBtn = t;
             bottom.addView(t, new LinearLayout.LayoutParams(0, dp(52), 1));
@@ -284,7 +295,7 @@ public class MainActivity extends Activity {
     void syncAddress(String url) {
         if (url == null) return;
         if (!address.hasFocus()) address.setText(url);
-        lockIcon.setColorFilter(url.startsWith("https://") ? CYAN : 0xFFFFB020);
+        lockIcon.setColorFilter(url.startsWith("https://") ? 0xFFFF8FC7 : 0xFFFFB020);
         syncNav();
     }
 
@@ -324,19 +335,67 @@ public class MainActivity extends Activity {
     }
 
     void showMenu(View anchor) {
-        PopupMenu m = new PopupMenu(this, anchor);
-        m.getMenu().add(0, 1, 0, "+ Tab Baru");
-        m.getMenu().add(0, 2, 0, "\u2606 Tambah Bookmark");
-        m.getMenu().add(0, 3, 0, "Bookmark");
-        m.getMenu().add(0, 4, 0, "Riwayat");
-        m.getMenu().add(0, 5, 0, "Unduhan");
-        m.getMenu().add(0, 6, 0, (desktopMode ? "\u2713 " : "") + "Mode Desktop");
-        m.getMenu().add(0, 7, 0, "Bagikan Halaman");
-        m.getMenu().add(0, 8, 0, "Halaman Awal (Muse)");
-        m.getMenu().add(0, 10, 0, "\u2B07 Cek Update");
-        m.getMenu().add(0, 9, 0, "Tentang Browser Istana Pro");
-        m.setOnMenuItemClickListener(item -> {
-            switch (item.getItemId()) {
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(18), dp(16), dp(18), dp(12));
+        panel.setBackground(gradient(new int[]{0xFF2A0F35, 0xFF571F4E, 0xFF35163F}, 24, 0xFFFF6FB5));
+        TextView title = new TextView(this);
+        title.setText("Aurora Glow");
+        title.setTextColor(0xFFFFD6EA); title.setTextSize(21);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        panel.addView(title);
+        TextView sub = new TextView(this);
+        sub.setText("Browser pink aesthetic");
+        sub.setTextColor(MUTED); sub.setTextSize(13);
+        sub.setPadding(0, dp(2), 0, dp(12));
+        panel.addView(sub);
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        scroll.addView(list);
+        panel.addView(scroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(430)));
+        AlertDialog dialog = new AlertDialog.Builder(this).setView(panel).create();
+        String[] labels = {"Tab Baru", "Tambah Bookmark", "Bookmark", "Riwayat", "Unduhan",
+                desktopMode ? "Mode Desktop aktif" : "Mode Desktop", "Bagikan Halaman",
+                "Halaman Awal (Google)", "Cek Update", "Tentang Aurora Glow"};
+        int[] icons = {R.drawable.ic_add, R.drawable.ic_star, R.drawable.ic_bookmark,
+                R.drawable.ic_history, R.drawable.ic_download, R.drawable.ic_desktop,
+                R.drawable.ic_share, R.drawable.ic_home, R.drawable.ic_update, R.drawable.ic_info};
+        int[] colors = {0xFFFF6FB5, 0xFFFFB347, 0xFFFF4FA3, 0xFFC792FF, 0xFF7FE7DC,
+                0xFF9DB4FF, 0xFFFF8FC7, 0xFF8FE3A8, 0xFFFF5C8A, 0xFFE8B4FF};
+        int[] ids = {1, 2, 3, 4, 5, 6, 7, 8, 10, 9};
+        for (int i = 0; i < labels.length; i++) {
+            final int id = ids[i];
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(dp(10), dp(9), dp(10), dp(9));
+            row.setBackground(rounded(0x332A0F35, 16, 0x33FF8FC7));
+            LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            rp.setMargins(0, 0, 0, dp(7));
+            ImageView iv = new ImageView(this);
+            iv.setImageResource(icons[i]);
+            iv.setColorFilter(colors[i]);
+            iv.setPadding(dp(8), dp(8), dp(8), dp(8));
+            iv.setBackground(rounded(0xFF2A0F35, 14, colors[i]));
+            row.addView(iv, new LinearLayout.LayoutParams(dp(42), dp(42)));
+            TextView tv = new TextView(this);
+            tv.setText(labels[i]); tv.setTextColor(TEXT); tv.setTextSize(16);
+            tv.setPadding(dp(14), 0, 0, 0);
+            row.addView(tv, new LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+            row.setOnClickListener(v -> { dialog.dismiss(); handleMenu(id); });
+            list.addView(row, rp);
+        }
+        dialog.show();
+        if (dialog.getWindow() != null)
+            dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+    }
+
+    void handleMenu(int id) {
+            switch (id) {
                 case 1: newTab(HOME); break;
                 case 2: toggleBookmark(); break;
                 case 3: showList("Bookmark", "bookmarks"); break;
@@ -364,15 +423,52 @@ public class MainActivity extends Activity {
                 case 8: web().loadUrl(HOME); break;
                 case 10: checkUpdate(true); break;
                 case 9:
-                    new AlertDialog.Builder(this)
-                        .setTitle("Browser Istana Pro")
-                        .setMessage("Versi " + VERSION_NAME + "\nBrowser ringan Istana Virtual.\nSesi login tersimpan di perangkat ini.")
-                        .setPositiveButton("OK", null).show();
+                    showPrettyDialog("Aurora Glow",
+                        "Versi " + VERSION_NAME + "\nBrowser pink aesthetic.\nSesi login tersimpan di perangkat ini.",
+                        "OK", null, null, null);
                     break;
             }
-            return true;
+    }
+
+    void showPrettyDialog(String titleText, String message, String positive,
+                          View.OnClickListener posAction, String negative,
+                          View.OnClickListener negAction) {
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(22), dp(20), dp(22), dp(16));
+        panel.setBackground(gradient(new int[]{0xFF2A0F35, 0xFF571F4E, 0xFF35163F}, 26, 0xFFFF6FB5));
+        TextView title = new TextView(this);
+        title.setText(titleText); title.setTextColor(0xFFFFD6EA);
+        title.setTextSize(21); title.setTypeface(Typeface.DEFAULT_BOLD);
+        panel.addView(title);
+        TextView msg = new TextView(this);
+        msg.setText(message); msg.setTextColor(TEXT); msg.setTextSize(15);
+        msg.setPadding(0, dp(10), 0, dp(18));
+        panel.addView(msg);
+        LinearLayout buttons = new LinearLayout(this);
+        buttons.setOrientation(LinearLayout.HORIZONTAL);
+        buttons.setGravity(Gravity.END);
+        AlertDialog dialog = new AlertDialog.Builder(this).setView(panel).create();
+        if (negative != null) {
+            TextView nb = btn(negative, 15, v -> {
+                dialog.dismiss(); if (negAction != null) negAction.onClick(v);
+            });
+            nb.setTextColor(0xFFFFB3D9);
+            nb.setPadding(dp(18), dp(10), dp(18), dp(10));
+            buttons.addView(nb);
+        }
+        TextView pb = btn(positive, 15, v -> {
+            dialog.dismiss(); if (posAction != null) posAction.onClick(v);
         });
-        m.show();
+        pb.setTypeface(Typeface.DEFAULT_BOLD);
+        pb.setBackground(gradient(new int[]{0xFFFF6FB5, 0xFFFF4FA3, 0xFFC792FF}, 18, 0));
+        pb.setPadding(dp(20), dp(10), dp(20), dp(10));
+        buttons.addView(pb);
+        panel.addView(buttons);
+        dialog.setOnCancelListener(d -> { if (negAction != null) negAction.onClick(null); });
+        dialog.show();
+        if (dialog.getWindow() != null)
+            dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
     }
 
     // Bookmark & riwayat disimpan "judul\turl" per baris
@@ -504,18 +600,15 @@ public class MainActivity extends Activity {
                     if (isFinishing() || isDestroyed()) return;
                     if (code > VERSION_CODE) {
                         updateDialogShowing = true;
-                        new AlertDialog.Builder(this)
-                            .setTitle("Versi " + version + " sudah tersedia")
-                            .setMessage(notes.isEmpty() ? "Update Browser Istana Pro sekarang?" : notes)
-                            .setPositiveButton("Update Sekarang", (d, w) -> { updateDialogShowing = false; downloadUpdate(url, version); })
-                            .setNegativeButton("Nanti", (d, w) -> updateDialogShowing = false)
-                            .setOnCancelListener(d -> updateDialogShowing = false)
-                            .show();
+                        showPrettyDialog("Versi " + version + " sudah tersedia",
+                            notes.isEmpty() ? "Update Aurora Glow sekarang?" : notes,
+                            "Update Sekarang",
+                            v -> { updateDialogShowing = false; downloadUpdate(url, version); },
+                            "Nanti", v -> updateDialogShowing = false);
                     } else if (manual) {
-                        new AlertDialog.Builder(this)
-                            .setTitle("Sudah versi terbaru")
-                            .setMessage("Browser Istana Pro versi " + VERSION_NAME + " sudah yang terbaru.")
-                            .setPositiveButton("OK", null).show();
+                        showPrettyDialog("Sudah versi terbaru",
+                            "Aurora Glow versi " + VERSION_NAME + " sudah yang terbaru.",
+                            "OK", null, null, null);
                     }
                 });
             } catch (Exception e) {
@@ -531,11 +624,11 @@ public class MainActivity extends Activity {
         try {
             DownloadManager.Request r = new DownloadManager.Request(Uri.parse(url));
             r.setMimeType("application/vnd.android.package-archive");
-            r.setTitle("Browser Istana Pro " + version);
+            r.setTitle("Aurora Glow " + version);
             r.setDescription("Mengunduh update...");
             r.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
             r.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS,
-                    "browser-istana-pro-v" + version + ".apk");
+                    "aurora-glow-v" + version + ".apk");
             updateDownloadId = ((DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE)).enqueue(r);
             toast("Mengunduh update versi " + version);
         } catch (Exception e) { toast("Download update gagal dimulai"); }

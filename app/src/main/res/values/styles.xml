@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="AppTheme" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">#04121F</item>
-        <item name="android:statusBarColor">#04121F</item>
-        <item name="android:navigationBarColor">#04121F</item>
-        <item name="android:colorAccent">#19D3E6</item>
+        <item name="android:windowBackground">#170A26</item>
+        <item name="android:statusBarColor">#170A26</item>
+        <item name="android:navigationBarColor">#170A26</item>
+        <item name="android:colorAccent">#FF6FB5</item>
     </style>
 </resources>

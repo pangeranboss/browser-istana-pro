@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build APK Browser Istana Pro tanpa Gradle: aapt2 -> javac -> d8 -> zipalign -> apksigner
+# Build APK Aurora Glow tanpa Gradle: aapt2 -> javac -> d8 -> zipalign -> apksigner
 set -euo pipefail
 cd "$(dirname "$0")"
 SDK="$HOME/Android/Sdk"
@@ -15,7 +15,7 @@ sed 's|<manifest |<manifest package="com.istana.browserpro" |' \
 "$BT/aapt2" link -o "$OUT/base.apk" -I "$JAR" \
   --manifest "$OUT/AndroidManifest.xml" \
   --java "$OUT/gen" --min-sdk-version 24 --target-sdk-version 34 \
-  --version-code 5 --version-name 1.4 \
+  --version-code 6 --version-name 1.5 \
   "$OUT/res.zip"
 
 find app/src/main/java "$OUT/gen" -name '*.java' > "$OUT/sources.txt"
@@ -33,8 +33,8 @@ PASS=$(grep '^storePassword=' keystore.properties | cut -d= -f2-)
 "$BT/apksigner" sign --ks app/browser-istana-pro.keystore \
   --ks-key-alias browser-istana-pro \
   --ks-pass "pass:$PASS" --key-pass "pass:$PASS" \
-  --out browser-istana-pro-v1.4.apk "$OUT/aligned.apk"
-"$BT/apksigner" verify --verbose browser-istana-pro-v1.4.apk
-echo "APK: $(pwd)/browser-istana-pro-v1.4.apk"
-ls -la browser-istana-pro-v1.4.apk
-sha256sum browser-istana-pro-v1.4.apk
+  --out aurora-glow-v1.5.apk "$OUT/aligned.apk"
+"$BT/apksigner" verify --verbose aurora-glow-v1.5.apk
+echo "APK: $(pwd)/aurora-glow-v1.5.apk"
+ls -la aurora-glow-v1.5.apk
+sha256sum aurora-glow-v1.5.apk
